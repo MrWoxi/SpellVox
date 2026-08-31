@@ -89,7 +89,7 @@ public class WorldChanks : MonoBehaviour
         }
         await Task.WhenAll(renderTasks);
 
-        if (deleteTasks.Count > 0)
+        /*if (deleteTasks.Count > 0)
         {
             Vector3Int MinPosition = deleteTasks[0].GetAwaiter().GetResult().Item2;
             for (int i = 0; i < deleteTasks.Count; i++)
@@ -107,13 +107,13 @@ public class WorldChanks : MonoBehaviour
             );
 
             return GetWorldPositionDeleteVoxels(deleteTasks);
-/*            int countShards = 2000;
+*//*            int countShards = 2000;
             List<MoveObjectData> Shards = GetShardsNoiseBased(deleteTasks, countShards);
-            SpawnShards(Shards, worldMin);*/
+            SpawnShards(Shards, worldMin);*//*
 
 
 
-        }
+        }*/
         return new Vector3[0];
 
     }
