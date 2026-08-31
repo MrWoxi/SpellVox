@@ -19,7 +19,7 @@ public class Particalboom : MonoBehaviour
         force = dataFireBall.Force;
     }
 
-    public void CreateBoomParticle(Vector3 position, Vector3[] positionVoxels)
+    public void CreateBoomParticle(Vector3 position)
     {
         var shapeFire = ParticalFirePrefabe.shape;
         shapeFire.radius = radius;
@@ -27,10 +27,7 @@ public class Particalboom : MonoBehaviour
         var shapeSmoke = ParticalSmokePrefabe.shape;
         shapeSmoke.radius = radius;
 
-        var emissionModule = ParticalShardsPrefabe.emission;
-        var bursts = new ParticleSystem.Burst[1];
-        bursts[0] = new ParticleSystem.Burst(0f, positionVoxels.Length / 8);
-        emissionModule.SetBursts(bursts);
+
 
         Instantiate(ParticalFirePrefabe, position, Quaternion.identity);
         Instantiate(ParticalSmokePrefabe, position, Quaternion.identity);

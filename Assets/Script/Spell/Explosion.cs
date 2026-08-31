@@ -12,9 +12,8 @@ public class Explosion : MonoBehaviour
         data = GetComponent<DataFireBall>();
     }
 
-    public async Task<Vector3[]> ExplodeAsync()  // переименуйте для ясности
+    public void ExplodeAsync() 
     {
-        Vector3[] result = new Vector3[0];
         HashSet<WorldChanks> worldsChanks = new HashSet<WorldChanks>();
         Collider[] overlappedColliders = Physics.OverlapSphere(transform.position, data.Radius);
         foreach (Collider col in overlappedColliders)
@@ -27,7 +26,7 @@ public class Explosion : MonoBehaviour
         {
             float worldRadius = data.Radius;
             Vector3 worldHitPoint = transform.position;
-            result = await worldChanks.ExplosionObjectChanks(worldRadius, worldHitPoint);
+            worldChanks.ExplosionObjectChanks(worldRadius, worldHitPoint);
         }
 
 /*        foreach (Collider col in overlappedColliders)
@@ -36,7 +35,6 @@ public class Explosion : MonoBehaviour
             if (rb != null && rb.isKinematic != true)
                 rb.AddExplosionForce(data.Force, transform.position, data.Radius);
         }*/
-        return result;
     }
 
     private void OnDrawGizmosSelected()

@@ -36,17 +36,11 @@ public class FierBallDelete : MonoBehaviour
 
     private async void ExplodeAndDestroy(Vector3 point)
     {
-        if (isExploding) return; // уже взрываемся
+        if (isExploding) return; 
         isExploding = true;
 
-        Task<Vector3[]> task = exp.ExplodeAsync();
-        await Task.WhenAll(task);
-
-        // Проверяем, что объект ещё жив
-        if (this == null || gameObject == null) return;
-
-        Vector3[] voxelDelete = task.Result;
-        myParticle.CreateBoomParticle(point, voxelDelete);
+        exp.ExplodeAsync();
+        myParticle.CreateBoomParticle(point);
         Destroy(gameObject);
     }
 }
