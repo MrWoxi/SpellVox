@@ -221,7 +221,7 @@ public class ChankRendererAsink : MonoBehaviour
             {
                 return neighborsChankDatas[newChankPosition.x, newChankPosition.y, newChankPosition.z].Voxel[positionVoxel.x, positionVoxel.y, positionVoxel.z];
             }
-            return BlockType.Air;
+            return BlockType.Grass;
         }
     }
 
