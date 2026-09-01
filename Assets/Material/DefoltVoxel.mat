@@ -21,13 +21,13 @@ Material:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: DefoltVoxel
-  m_Shader: {fileID: 4800000, guid: e8b802ac01d87144b91f12f40c1f2659, type: 3}
-  m_Parent: {fileID: 2100000, guid: 9875a245ac49007498213638a307faa1, type: 2}
-  m_ModifiedSerializedProperties: 0
+  m_Shader: {fileID: -6465566751694194690, guid: a7d6b636a991fa147a3015be55f1c875, type: 3}
+  m_Parent: {fileID: 2100000, guid: 792b45d180841ff4a809fd7abbb1be2f, type: 2}
+  m_ModifiedSerializedProperties: 4
   m_ValidKeywords: []
   m_InvalidKeywords: []
   m_LightmapFlags: 4
-  m_EnableInstancingVariants: 0
+  m_EnableInstancingVariants: 1
   m_DoubleSidedGI: 0
   m_CustomRenderQueue: -1
   stringTagMap: {}

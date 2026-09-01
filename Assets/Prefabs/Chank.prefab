@@ -126,4 +126,3 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f317b2da0fb645a4f9b4eec610b632be, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ChankRendererAsink
-  audioSource: {fileID: 0}
