@@ -9,7 +9,7 @@ public class ChankData
 
     public static Vector3 ChankSizeVector = new Vector3(ChankData.ChankSize * ChankData.VoxelSceil, ChankData.ChankSize * ChankData.VoxelSceil, ChankData.ChankSize * ChankData.VoxelSceil);
     public int CountActiveVoxel = 0;
-    public BlockType[,,] Voxel = new BlockType[ChankSize, ChankSize, ChankSize];
+    public BlockType[,,] Voxel = null;
 
     public ChankData() { }
     public ChankData(BlockType[,,] voxels, Vector3Int Size, Vector3Int position)

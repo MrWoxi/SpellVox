@@ -16,17 +16,14 @@ public class ChankRendererAsink : MonoBehaviour
 
     ChankData[,,] neighborsChankDatas = new ChankData[3, 3, 3];
 
-    private List<Vector3> verticies = new List<Vector3>();
-    private List<Vector2> uvs = new List<Vector2>();
-
-    private List<int> triangles = new List<int>();
     Mesh chankMesh;
 
-    // Кэшированные компоненты
+
     private MeshFilter meshFilter;
     private MeshRenderer meshRenderer;
     private MeshCollider meshCollider;
     private WorldChanks parentChunks;
+
 
     // Статические направления (без аллокаций)
     private static readonly Vector3Int Right = Vector3Int.right;
@@ -74,6 +71,11 @@ public class ChankRendererAsink : MonoBehaviour
     }
     private void SumCountVoxel()
     {
+        if(chankData.Voxel == null)
+        {
+            chankData.CountActiveVoxel = 0;
+            return;
+        }
         chankData.CountActiveVoxel = 0;
         for (int x = 0; x < ChankData.ChankSize; x++)
         {
@@ -86,12 +88,20 @@ public class ChankRendererAsink : MonoBehaviour
                 }
             }
         }
+        if(chankData.CountActiveVoxel == 0)
+        {
+            chankData.Voxel = null;
+        }
     }
 
     
 
     public async Task RenderingMeshAsync()
     {
+        if (chankData.Voxel == null)
+        {
+            return;
+        }
         CashChanks();
         await _semaphore.WaitAsync();
         try
@@ -107,11 +117,17 @@ public class ChankRendererAsink : MonoBehaviour
     }
     private ChankMeshData GenerateMeshData()
     {
+
         List<Vector3> uv3s = new List<Vector3>();
         var verts = new List<Vector3>();
         var tris = new List<int>();
         var uvs = new List<Vector2>();
         int activeVoxels = 0;
+
+        if (chankData.Voxel == null)
+        {
+            return new ChankMeshData();
+        }
 
         for (int x = 0; x < ChankData.ChankSize; x++)
         {
@@ -153,6 +169,12 @@ public class ChankRendererAsink : MonoBehaviour
     }
     private void ApplyMeshData(ChankMeshData data)
     {
+        if(chankData.Voxel == null)
+        {
+            DisableChank();
+            return;
+        }
+
         if (data.CountActiveVoxel <= 0 || data.Triangles.Length <= 0)
         {
             DisableChank();
@@ -181,7 +203,10 @@ public class ChankRendererAsink : MonoBehaviour
 
     private BlockType GetVoxelAtPosition(Vector3Int positionVoxel)
     {
-
+        if(chankData.Voxel == null)
+        {
+            return BlockType.Grass;
+        }
         if (positionVoxel.x >= 0 && positionVoxel.x < ChankData.ChankSize &&
            positionVoxel.y >= 0 && positionVoxel.y < ChankData.ChankSize &&
            positionVoxel.z >= 0 && positionVoxel.z < ChankData.ChankSize)
@@ -223,10 +248,13 @@ public class ChankRendererAsink : MonoBehaviour
                 positionVoxel.z -= ChankData.ChankSize;
             }
 
-            if (neighborsChankDatas[newChankPosition.x, newChankPosition.y, newChankPosition.z] != null)
+            var neighbor = neighborsChankDatas[newChankPosition.x, newChankPosition.y, newChankPosition.z];
+
+            if (neighbor != null && neighbor.Voxel != null)
             {
-                return neighborsChankDatas[newChankPosition.x, newChankPosition.y, newChankPosition.z].Voxel[positionVoxel.x, positionVoxel.y, positionVoxel.z];
+                return neighbor.Voxel[positionVoxel.x, positionVoxel.y, positionVoxel.z];
             }
+
             return BlockType.Grass;
         }
     }
@@ -337,8 +365,12 @@ public class ChankRendererAsink : MonoBehaviour
         tris.Add(countVerticies - 1);
         tris.Add(countVerticies - 2);
     }
-    public async Task<(BlockType[,,] Voxels, Vector3Int PositionChank)> DeleteBlocksAsync(Vector3 worldHitPoint, float worldRadius)
+    public async Task DeleteBlocksAsync(Vector3 worldHitPoint, float worldRadius)
     {
+        if (chankData.Voxel == null)
+        {
+            return;
+        }
         Vector3 localPoint = transform.InverseTransformPoint(worldHitPoint);
         await _semaphore.WaitAsync(); 
         try
@@ -346,10 +378,7 @@ public class ChankRendererAsink : MonoBehaviour
             BlockType[,,] returnVoxel = await Task.Run(() =>
         {
             BlockType[,,] returnVoxel = new BlockType[ChankData.ChankSize, ChankData.ChankSize, ChankData.ChankSize];
-            for (int x = 0; x < ChankData.ChankSize; x++)
-                for (int y = 0; y < ChankData.ChankSize; y++)
-                    for (int z = 0; z < ChankData.ChankSize; z++)
-                        returnVoxel[x, y, z] = BlockType.Air;
+
 
             Vector3Int indexPoint = Vector3Int.FloorToInt(localPoint / ChankData.VoxelSceil);
             int radius = Mathf.CeilToInt(worldRadius / ChankData.VoxelSceil);
@@ -402,7 +431,7 @@ public class ChankRendererAsink : MonoBehaviour
             chankData.CountActiveVoxel -= deleted;
             return returnVoxel;
         });
-            return (returnVoxel, chankData.chankPosition);
+            return;
         }
         finally
         {
@@ -411,6 +440,10 @@ public class ChankRendererAsink : MonoBehaviour
     }
     public async void DeleteBlocksAsyncRandom(Vector3 worldHitPoint, float worldRadius, int min, int max)
     {
+        if(chankData.Voxel == null)
+        {
+            return;
+        }
         Dictionary<Vector3, BlockType> returnVoxel = new Dictionary<Vector3, BlockType>();
         Vector3 localPoint = transform.InverseTransformPoint(worldHitPoint);
         Vector3Int chankSize = new Vector3Int(ChankData.ChankSize, ChankData.ChankSize, ChankData.ChankSize);
@@ -465,5 +498,77 @@ public class ChankRendererAsink : MonoBehaviour
 
         });
     }
+    public async Task BuildBlocksAsync(Vector3 worldHitPoint, float worldRadius)
+    {
+        if (chankData.Voxel == null)
+        {
+            chankData.Voxel = new BlockType[ChankData.ChankSize, ChankData.ChankSize, ChankData.ChankSize];
+        }
 
+        Vector3 localPoint = transform.InverseTransformPoint(worldHitPoint);
+        await _semaphore.WaitAsync();
+        try
+        {
+            BlockType[,,] returnVoxel = await Task.Run(() =>
+            {
+                BlockType[,,] returnVoxel = new BlockType[ChankData.ChankSize, ChankData.ChankSize, ChankData.ChankSize];
+
+                Vector3Int indexPoint = Vector3Int.FloorToInt(localPoint / ChankData.VoxelSceil);
+                int radius = Mathf.CeilToInt(worldRadius / ChankData.VoxelSceil);
+
+                float sqrRadius = radius * radius;
+
+
+                int minX = Mathf.Max(0, indexPoint.x - radius);
+                int maxX = Mathf.Min(ChankData.ChankSize - 1, indexPoint.x + radius);
+
+                int minY = Mathf.Max(0, indexPoint.y - radius);
+                int maxY = Mathf.Min(ChankData.ChankSize - 1, indexPoint.y + radius);
+
+                int minZ = Mathf.Max(0, indexPoint.z - radius);
+                int maxZ = Mathf.Min(ChankData.ChankSize - 1, indexPoint.z + radius);
+
+                int deleted = 0;
+                for (int x = minX; x <= maxX; x++)
+                {
+                    for (int y = minY; y <= maxY; y++)
+                    {
+                        for (int z = minZ; z <= maxZ; z++)
+                        {
+                            if (x < 0 || x >= ChankData.ChankSize ||
+                                y < 0 || y >= ChankData.ChankSize ||
+                                z < 0 || z >= ChankData.ChankSize)
+                            {
+                                continue;
+                            }
+
+                            int dx = x - indexPoint.x;
+                            int dy = y - indexPoint.y;
+                            int dz = z - indexPoint.z;
+
+                            if (dx * dx + dy * dy + dz * dz <= sqrRadius)
+                            {
+                                if (chankData.Voxel[x, y, z] == BlockType.Air)
+                                {
+                                    Vector3 voxelPosition = localPoint + new Vector3(x, y, z) * ChankData.VoxelSceil;
+                                    chankData.Voxel[x, y, z] = BlockType.Stoun;
+                                    chankData.CountActiveVoxel += 1;
+                                }
+
+                            }
+
+                        }
+                    }
+                }
+                chankData.CountActiveVoxel -= deleted;
+                return returnVoxel;
+            });
+            return;
+        }
+        finally
+        {
+            _semaphore.Release();
+        }
+    }
+    
 }

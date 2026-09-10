@@ -311,7 +311,7 @@ public class ObjectRendererAsink : MonoBehaviour
             _semaphore.Release();
         }
     }
-    /*public async void ExplosionObjectChanks(float worldRadius, Vector3 worldHitPoint)
+    /*public async void ExplosionBlockChanks(float worldRadius, Vector3 worldHitPoint)
     {
         Vector3Int centerChunk = Vector3Int.FloorToInt(worldHitPoint / (ChankData.ChankSize * ChankData.VoxelSceil));
         int radiusChank = Mathf.CeilToInt(worldRadius / (ChankData.ChankSize * ChankData.VoxelSceil));

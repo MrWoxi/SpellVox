@@ -3,33 +3,33 @@ using UnityEngine;
 public class WandAnimator : MonoBehaviour
 {
     [SerializeField] Animator animator;
-    [SerializeField] PlayerSpanFireBall playerSpanFireBall;
+    [SerializeField] WandEffect WandEffect;
     [SerializeField] AudioSource MagikaAudio;
 
-    string SPAWN = "Spawn";
-    string BOOM = "Boom";
+    string RKM = "Right";
+    string LKM = "Left";
 
     private void Awake()
     {
         animator = GetComponent<Animator>();
-        playerSpanFireBall = GetComponentInParent<PlayerSpanFireBall>();
+        WandEffect = GetComponent<WandEffect>();
     }
-    public void OnAnimationSpawn() 
+    public void OnAnimationLeft() 
     {
-        animator.SetTrigger(SPAWN);
+        animator.SetTrigger(LKM);
     }
-    public void SpawnFireBall()
+    public void AnimationEffectLeft()
     {
         Instantiate(MagikaAudio, transform.position, Quaternion.identity);
-        playerSpanFireBall.SpawnFireBall();
+        WandEffect.EffectLeft();
     }
 
-    public void OnAnimationBoom()
+    public void OnAnimationRight()
     {
-        animator.SetTrigger(BOOM);
+        animator.SetTrigger(RKM);
     }
-    public void BoomFireBall()
+    public void AnimationEffectRight()
     {
-        playerSpanFireBall.BoomFireBall();
+        WandEffect.EffectRight();
     }
 }

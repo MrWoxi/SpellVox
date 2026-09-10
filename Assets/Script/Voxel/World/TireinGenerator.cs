@@ -7,15 +7,11 @@ public class TireinGenerator : MonoBehaviour
 {
     public float BaseHeight;
     public NoiseOctaveSetings[] Octaves;
-    private BlockType[,,] clearChankVoxelData = new BlockType[ChankData.ChankSize, ChankData.ChankSize, ChankData.ChankSize];
+
     private BlockType[,,] fullChankVoxelData = new BlockType[ChankData.ChankSize, ChankData.ChankSize, ChankData.ChankSize];
 
     private void Start()
     {
-        for (int x = 0; x < ChankData.ChankSize; x++)
-            for (int y = 0; y < ChankData.ChankSize; y++)
-                for (int z = 0; z < ChankData.ChankSize; z++)
-                    clearChankVoxelData[x, y, z] = BlockType.Air;
 
         for (int x = 0; x < ChankData.ChankSize; x++)
             for (int y = 0; y < ChankData.ChankSize; y++)
@@ -50,8 +46,7 @@ public class TireinGenerator : MonoBehaviour
         {
             if (positionChank.y * ChankData.ChankSize * ChankData.VoxelSceil > Octaves[i].Amplitude*2)
             {
-                return clearChankVoxelData;
-
+                return null;
             }
 
         }
@@ -80,11 +75,6 @@ public class TireinGenerator : MonoBehaviour
                         chankVoxelData[localX, localY, localZ] = BlockType.Air;
                     }
 
-                    if (worldY < -10)
-                    {
-                        chankVoxelData[localX, localY, localZ] = BlockType.Stoun;
-
-                    }
                 }
             }
         }
