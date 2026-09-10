@@ -11,7 +11,7 @@ GameObject:
   - component: {fileID: 2828439743331705583}
   - component: {fileID: 3687662332869113760}
   - component: {fileID: 4443972603379923903}
-  m_Layer: 0
+  m_Layer: 10
   m_Name: ParticleShards
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1007,7 +1007,7 @@ ParticleSystem:
       countCurve:
         serializedVersion: 2
         minMaxState: 0
-        scalar: 21105
+        scalar: 0
         minScalar: 30
         maxCurve:
           serializedVersion: 2
@@ -4868,7 +4868,7 @@ ParticleSystemRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: f42af7b03805b334a8d07fde4fbb0141, type: 2}
+  - {fileID: 2100000, guid: 8e1ee5dc810b21b498864d774c8781e3, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0

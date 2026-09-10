@@ -79,6 +79,12 @@ public class TireinGenerator : MonoBehaviour
                     {
                         chankVoxelData[localX, localY, localZ] = BlockType.Air;
                     }
+
+                    if (worldY < -10)
+                    {
+                        chankVoxelData[localX, localY, localZ] = BlockType.Stoun;
+
+                    }
                 }
             }
         }

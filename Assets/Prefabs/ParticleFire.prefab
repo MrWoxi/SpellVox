@@ -11,7 +11,7 @@ GameObject:
   - component: {fileID: 7985396680907639814}
   - component: {fileID: 8778777224815279164}
   - component: {fileID: 8703831086124506808}
-  m_Layer: 0
+  m_Layer: 10
   m_Name: ParticleFire
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -751,7 +751,7 @@ ParticleSystem:
     sphericalDirectionAmount: 0
     randomPositionAmount: 0
     radius:
-      value: 20
+      value: 10
       mode: 0
       spread: 0
       speed:
@@ -980,7 +980,7 @@ ParticleSystem:
       countCurve:
         serializedVersion: 2
         minMaxState: 0
-        scalar: 10000
+        scalar: 3000
         minScalar: 30
         maxCurve:
           serializedVersion: 2
@@ -4863,7 +4863,7 @@ ParticleSystemRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 0
   m_MaskInteraction: 0
-  m_RenderMode: 4
+  m_RenderMode: 0
   m_MeshDistribution: 0
   m_SortMode: 0
   m_MinParticleSize: 0

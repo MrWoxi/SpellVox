@@ -12,7 +12,7 @@ public class Explosion : MonoBehaviour
         data = GetComponent<DataFireBall>();
     }
 
-    public void ExplodeAsync() 
+    public void Explode() 
     {
         HashSet<WorldChanks> worldsChanks = new HashSet<WorldChanks>();
         Collider[] overlappedColliders = Physics.OverlapSphere(transform.position, data.Radius);
@@ -29,12 +29,12 @@ public class Explosion : MonoBehaviour
             worldChanks.ExplosionObjectChanks(worldRadius, worldHitPoint);
         }
 
-/*        foreach (Collider col in overlappedColliders)
+       foreach (Collider col in overlappedColliders)
         {
             Rigidbody rb = col.GetComponent<Rigidbody>();
             if (rb != null && rb.isKinematic != true)
-                rb.AddExplosionForce(data.Force, transform.position, data.Radius);
-        }*/
+                rb.AddExplosionForce(data.Force, transform.position, data.Radius, 0);
+        }
     }
 
     private void OnDrawGizmosSelected()

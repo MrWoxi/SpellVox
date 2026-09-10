@@ -11,7 +11,7 @@ GameObject:
   - component: {fileID: 5366402786197095956}
   - component: {fileID: 8987371907233781064}
   - component: {fileID: 4659422950256814730}
-  m_Layer: 0
+  m_Layer: 10
   m_Name: ParticleSmoke
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -751,7 +751,7 @@ ParticleSystem:
     sphericalDirectionAmount: 0
     randomPositionAmount: 0
     radius:
-      value: 20
+      value: 10
       mode: 0
       spread: 0
       speed:

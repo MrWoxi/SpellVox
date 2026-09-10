@@ -4,7 +4,11 @@ public class WandAnimator : MonoBehaviour
 {
     [SerializeField] Animator animator;
     [SerializeField] PlayerSpanFireBall playerSpanFireBall;
+    [SerializeField] AudioSource MagikaAudio;
+
     string SPAWN = "Spawn";
+    string BOOM = "Boom";
+
     private void Awake()
     {
         animator = GetComponent<Animator>();
@@ -16,6 +20,16 @@ public class WandAnimator : MonoBehaviour
     }
     public void SpawnFireBall()
     {
+        Instantiate(MagikaAudio, transform.position, Quaternion.identity);
         playerSpanFireBall.SpawnFireBall();
+    }
+
+    public void OnAnimationBoom()
+    {
+        animator.SetTrigger(BOOM);
+    }
+    public void BoomFireBall()
+    {
+        playerSpanFireBall.BoomFireBall();
     }
 }

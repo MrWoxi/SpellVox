@@ -107,6 +107,7 @@ public class ChankRendererAsink : MonoBehaviour
     }
     private ChankMeshData GenerateMeshData()
     {
+        List<Vector3> uv3s = new List<Vector3>();
         var verts = new List<Vector3>();
         var tris = new List<int>();
         var uvs = new List<Vector2>();
@@ -121,13 +122,12 @@ public class ChankRendererAsink : MonoBehaviour
                     if (chankData.Voxel[x, y, z] == BlockType.Air) { continue; }
                     activeVoxels++;
                     Vector3Int position = new Vector3Int(x, y, z);
-                    if (GetVoxelAtPosition(position + Right) == BlockType.Air) GenerateSideX_Right(position, verts, tris, uvs);
-                    ;
-                    if (GetVoxelAtPosition(position + Left) == BlockType.Air) GenerateSideX_Left(position, verts, tris, uvs);
-                    if (GetVoxelAtPosition(position + Up) == BlockType.Air) GenerateSideY_Up(position, verts, tris, uvs);
-                    if (GetVoxelAtPosition(position + Down) == BlockType.Air) GenerateSideY_Down(position, verts, tris, uvs);
-                    if (GetVoxelAtPosition(position + Forward) == BlockType.Air) GenerateSideZ_Forward(position, verts, tris, uvs);
-                    if (GetVoxelAtPosition(position + Back) == BlockType.Air) GenerateSideZ_Back(position, verts, tris, uvs);
+                    if (GetVoxelAtPosition(position + Right) == BlockType.Air) GenerateSideX_Right(position, verts, tris, uvs, uv3s, chankData.Voxel[x, y, z]);
+                    if (GetVoxelAtPosition(position + Left) == BlockType.Air) GenerateSideX_Left(position, verts, tris, uvs, uv3s, chankData.Voxel[x, y, z]);
+                    if (GetVoxelAtPosition(position + Up) == BlockType.Air) GenerateSideY_Up(position, verts, tris, uvs, uv3s, chankData.Voxel[x, y, z]);
+                    if (GetVoxelAtPosition(position + Down) == BlockType.Air) GenerateSideY_Down(position, verts, tris, uvs, uv3s, chankData.Voxel[x, y, z]);
+                    if (GetVoxelAtPosition(position + Forward) == BlockType.Air) GenerateSideZ_Forward(position, verts, tris, uvs, uv3s, chankData.Voxel[x, y, z]);
+                    if (GetVoxelAtPosition(position + Back) == BlockType.Air) GenerateSideZ_Back(position, verts, tris, uvs, uv3s, chankData.Voxel[x, y, z]);
                 }
             }
         }
@@ -136,6 +136,8 @@ public class ChankRendererAsink : MonoBehaviour
         chankMeshData.Triangles = tris.ToArray();
         chankMeshData.UVs = uvs.ToArray();
         chankMeshData.CountActiveVoxel = activeVoxels;
+        chankMeshData.UV3s = uv3s.ToArray();
+
         return chankMeshData;
     }
 
@@ -164,8 +166,12 @@ public class ChankRendererAsink : MonoBehaviour
         chankMesh.vertices = data.Vertices;
         chankMesh.triangles = data.Triangles;
         chankMesh.uv = data.UVs;
+        chankMesh.SetUVs(2, data.UV3s);
         chankMesh.RecalculateNormals();
-        chankMesh.RecalculateBounds();
+        chankMesh.bounds = new Bounds(
+            ChankData.ChankSizeVector / 2,
+            ChankData.ChankSizeVector
+            );
         meshCollider.sharedMesh = chankMesh;
         meshFilter.mesh = chankMesh;
 
@@ -226,8 +232,13 @@ public class ChankRendererAsink : MonoBehaviour
     }
 
 
-    private void GenerateSideZ_Back(Vector3Int voxelPositint, List<Vector3> verts, List<int> tris, List<Vector2> uvs)
+    private void GenerateSideZ_Back(Vector3Int voxelPositint, List<Vector3> verts, List<int> tris, List<Vector2> uvs, List<Vector3> uv3s, BlockType blockType)
     {
+        float index = (float)blockType;
+        uv3s.Add(new Vector3(index, 0f, 0f));
+        uv3s.Add(new Vector3(index, 0f, 0f));
+        uv3s.Add(new Vector3(index, 0f, 0f));
+        uv3s.Add(new Vector3(index, 0f, 0f));
 
         verts.Add((new Vector3(0, 0, 0) + voxelPositint) * ChankData.VoxelSceil);
         verts.Add((new Vector3(0, 1, 0) + voxelPositint) * ChankData.VoxelSceil);
@@ -236,8 +247,13 @@ public class ChankRendererAsink : MonoBehaviour
 
         AddLastVerticiesTringls(verts, tris, uvs);
     }
-    private void GenerateSideZ_Forward(Vector3Int voxelPositint, List<Vector3> verts, List<int> tris, List<Vector2> uvs)
+    private void GenerateSideZ_Forward(Vector3Int voxelPositint, List<Vector3> verts, List<int> tris, List<Vector2> uvs, List<Vector3> uv3s, BlockType blockType)
     {
+        float index = (float)blockType;
+        uv3s.Add(new Vector3(index, 0f, 0f));
+        uv3s.Add(new Vector3(index, 0f, 0f));
+        uv3s.Add(new Vector3(index, 0f, 0f));
+        uv3s.Add(new Vector3(index, 0f, 0f));
 
         verts.Add((new Vector3(0, 0, 1) + voxelPositint) * ChankData.VoxelSceil);
         verts.Add((new Vector3(1, 0, 1) + voxelPositint) * ChankData.VoxelSceil);
@@ -246,9 +262,13 @@ public class ChankRendererAsink : MonoBehaviour
         AddLastVerticiesTringls(verts, tris, uvs);
     }
 
-    private void GenerateSideX_Left(Vector3Int voxelPositint, List<Vector3> verts, List<int> tris, List<Vector2> uvs)
+    private void GenerateSideX_Left(Vector3Int voxelPositint, List<Vector3> verts, List<int> tris, List<Vector2> uvs, List<Vector3> uv3s, BlockType blockType)
     {
-
+        float index = (float)blockType;
+        uv3s.Add(new Vector3(index, 0f, 0f));
+        uv3s.Add(new Vector3(index, 0f, 0f));
+        uv3s.Add(new Vector3(index, 0f, 0f));
+        uv3s.Add(new Vector3(index, 0f, 0f));
         verts.Add((new Vector3(0, 0, 0) + voxelPositint) * ChankData.VoxelSceil);
         verts.Add((new Vector3(0, 0, 1) + voxelPositint) * ChankData.VoxelSceil);
         verts.Add((new Vector3(0, 1, 0) + voxelPositint) * ChankData.VoxelSceil);
@@ -256,8 +276,13 @@ public class ChankRendererAsink : MonoBehaviour
 
         AddLastVerticiesTringls(verts, tris, uvs);
     }
-    private void GenerateSideX_Right(Vector3Int voxelPositint, List<Vector3> verts, List<int> tris, List<Vector2> uvs)
+    private void GenerateSideX_Right(Vector3Int voxelPositint, List<Vector3> verts, List<int> tris, List<Vector2> uvs, List<Vector3> uv3s, BlockType blockType)
     {
+        float index = (float)blockType;
+        uv3s.Add(new Vector3(index, 0f, 0f));
+        uv3s.Add(new Vector3(index, 0f, 0f));
+        uv3s.Add(new Vector3(index, 0f, 0f));
+        uv3s.Add(new Vector3(index, 0f, 0f));
         verts.Add((new Vector3(1, 0, 0) + voxelPositint) * ChankData.VoxelSceil);
         verts.Add((new Vector3(1, 1, 0) + voxelPositint) * ChankData.VoxelSceil);
         verts.Add((new Vector3(1, 0, 1) + voxelPositint) * ChankData.VoxelSceil);
@@ -266,9 +291,13 @@ public class ChankRendererAsink : MonoBehaviour
         AddLastVerticiesTringls(verts, tris, uvs);
     }
 
-    private void GenerateSideY_Down(Vector3Int voxelPositint, List<Vector3> verts, List<int> tris, List<Vector2> uvs)
+    private void GenerateSideY_Down(Vector3Int voxelPositint, List<Vector3> verts, List<int> tris, List<Vector2> uvs, List<Vector3> uv3s, BlockType blockType)
     {
-
+        float index = (float)blockType;
+        uv3s.Add(new Vector3(index, 0f, 0f));
+        uv3s.Add(new Vector3(index, 0f, 0f));
+        uv3s.Add(new Vector3(index, 0f, 0f));
+        uv3s.Add(new Vector3(index, 0f, 0f));
         verts.Add((new Vector3(0, 0, 0) + voxelPositint) * ChankData.VoxelSceil);
         verts.Add((new Vector3(1, 0, 0) + voxelPositint) * ChankData.VoxelSceil);
         verts.Add((new Vector3(0, 0, 1) + voxelPositint) * ChankData.VoxelSceil);
@@ -276,8 +305,13 @@ public class ChankRendererAsink : MonoBehaviour
 
         AddLastVerticiesTringls(verts, tris, uvs);
     }
-    private void GenerateSideY_Up(Vector3Int voxelPositint, List<Vector3> verts, List<int> tris, List<Vector2> uvs)
+    private void GenerateSideY_Up(Vector3Int voxelPositint, List<Vector3> verts, List<int> tris, List<Vector2> uvs, List<Vector3> uv3s, BlockType blockType)
     {
+        float index = (float)blockType;
+        uv3s.Add(new Vector3(index, 0f, 0f));
+        uv3s.Add(new Vector3(index, 0f, 0f));
+        uv3s.Add(new Vector3(index, 0f, 0f));
+        uv3s.Add(new Vector3(index, 0f, 0f));
         verts.Add((new Vector3(0, 1, 0) + voxelPositint) * ChankData.VoxelSceil);
         verts.Add((new Vector3(0, 1, 1) + voxelPositint) * ChankData.VoxelSceil);
         verts.Add((new Vector3(1, 1, 0) + voxelPositint) * ChankData.VoxelSceil);
@@ -287,7 +321,7 @@ public class ChankRendererAsink : MonoBehaviour
     }
     private void AddLastVerticiesTringls(List<Vector3> verts, List<int> tris, List<Vector2> uvs)
     {
-
+        
         uvs.Add(new Vector2(0, 0));
         uvs.Add(new Vector2(0, 1));
         uvs.Add(new Vector2(1, 0));
