@@ -391,8 +391,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::WandAnimator
   animator: {fileID: 0}
-  WandEffect: {fileID: 0}
-  MagikaAudio: {fileID: 7531031316667324317, guid: 932e7513bb59fa045ba009ac992a4ebb, type: 3}
+  wandEffect: {fileID: 0}
+  MagicAudioPrefab: {fileID: 7531031316667324317, guid: 932e7513bb59fa045ba009ac992a4ebb, type: 3}
 --- !u!114 &6956968324595350728
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -404,7 +404,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 74e45c50707e7554f978b713f105ce9e, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::WandEffectDistroi
+  m_EditorClassIdentifier: Assembly-CSharp::WandEffectDestroyed
   mainCamera: {fileID: 0}
   muzzle: {fileID: 0}
   prefabe: {fileID: 0}

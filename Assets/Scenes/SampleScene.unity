@@ -311,7 +311,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7949673594106211034, guid: 756e423245b1b0049b4c8168e6d05359, type: 3}
       propertyPath: m_Name
-      value: ChankManager
+      value: ChunkManager
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -476,7 +476,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 7e7e6f469b7e8764b88d0809ba5a63bb, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::PlayerControllerRB
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerController
   walkSpeed: 10
   jumpForce: 6
   mouseSensitivity: 0.2
@@ -565,8 +565,8 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 6f617b36cdef8504da505fe7f855fb15, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::PlayerSpanFireBall
-  animatorWand: {fileID: 0}
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerWandInput
+  wandAnimator: {fileID: 0}
 --- !u!1 &547076173
 GameObject:
   m_ObjectHideFlags: 0

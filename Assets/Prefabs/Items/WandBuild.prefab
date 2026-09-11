@@ -105,8 +105,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::WandAnimator
   animator: {fileID: 0}
-  WandEffect: {fileID: 0}
-  MagikaAudio: {fileID: 7531031316667324317, guid: 932e7513bb59fa045ba009ac992a4ebb, type: 3}
+  wandEffect: {fileID: 0}
+  MagicAudioPrefab: {fileID: 7531031316667324317, guid: 932e7513bb59fa045ba009ac992a4ebb, type: 3}
 --- !u!114 &6870103159438729079
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -118,10 +118,10 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: fe8aa5f39a6c6aa468b778a67e396ab7, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::WandEffectBild
+  m_EditorClassIdentifier: Assembly-CSharp::WandEffectBuild
   mainCamera: {fileID: 0}
   muzzle: {fileID: 3817838264846261572}
-  prefabeFareBall: {fileID: 1885259032962694900, guid: eafa836e3e058d64cbdcbed58772848a, type: 3}
+  fireBallPrefab: {fileID: 1885259032962694900, guid: eafa836e3e058d64cbdcbed58772848a, type: 3}
   forwardOffset: 1
 --- !u!1 &4201135814821313563
 GameObject:
