@@ -34,7 +34,7 @@ public class WandEffectDestroyed : WandEffect
         {
             if(AllFireball[i] != null)
             {
-                AllFireball[i].ExplodeAndDestroy(AllFireball[i].transform.position, 0);
+                AllFireball[i].ExplodeAndDestroy(AllFireball[i].transform.position, false);
             }
         }
         AllFireball.Clear();

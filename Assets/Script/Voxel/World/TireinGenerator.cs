@@ -1,5 +1,6 @@
 using JetBrains.Annotations;
 using System;
+using Unity.Burst.Intrinsics;
 using UnityEngine;
 using UnityEngine.Experimental.GlobalIllumination;
 
@@ -42,7 +43,7 @@ public class TireinGenerator : MonoBehaviour
     }
     public BlockType[,,] DetachChankData(Vector3Int positionChank)
     {
-        for(int i = 0;i < octaves.Length; i++)
+        for(int i = 0;i < Octaves.Length; i++)
         {
             if (positionChank.y * ChankData.ChankSize * ChankData.VoxelSceil > Octaves[i].Amplitude*2)
             {
@@ -50,7 +51,20 @@ public class TireinGenerator : MonoBehaviour
             }
 
         }
+
+        for (int i = 0; i < Octaves.Length; i++)
+        {
+            if (positionChank.y * ChankData.ChankSize * ChankData.VoxelSceil < Octaves[i].Amplitude * 2 * -1)
+            {
+                var arr = new BlockType[ChankData.ChankSize, ChankData.ChankSize, ChankData.ChankSize];
+                Array.Copy(fullChankVoxelData, arr, fullChankVoxelData.Length);
+                return arr;
+            }
+
+        }
+
         BlockType[,,] chankVoxelData = new BlockType[ChankData.ChankSize, ChankData.ChankSize, ChankData.ChankSize];
+
         for (int localX = 0; localX < ChankData.ChankSize; localX++)
         {
             float worldX = ChankData.VoxelSceil*(positionChank.x * ChankData.ChankSize + localX);
