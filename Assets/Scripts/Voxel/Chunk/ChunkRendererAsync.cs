@@ -22,7 +22,7 @@ public class ChunkRendererAsync : MonoBehaviour
     private MeshFilter meshFilter;
     private MeshRenderer meshRenderer;
     private MeshCollider meshCollider;
-    private WorldChunks parentChunks;
+    private ChunkManager parentChunks;
 
 
     // Статические направления (без аллокаций)
@@ -39,7 +39,7 @@ public class ChunkRendererAsync : MonoBehaviour
         meshFilter = GetComponent<MeshFilter>();
         meshRenderer = GetComponent<MeshRenderer>();
         meshCollider = GetComponent<MeshCollider>();
-        parentChunks = GetComponentInParent<WorldChunks>();
+        parentChunks = GetComponentInParent<ChunkManager>();
     }
     private void Start()
     {

@@ -9,10 +9,10 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4423741667169163574}
-  - component: {fileID: 4669598331056278024}
   - component: {fileID: 2992873168171678172}
   - component: {fileID: 299360310651370329}
   - component: {fileID: 4561083843262157562}
+  - component: {fileID: 815179737902619871}
   m_Layer: 0
   m_Name: ChunkManager
   m_TagString: Untagged
@@ -35,20 +35,6 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &4669598331056278024
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7949673594106211034}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 39cc3e86046030d4f8e7b14f6e655dd6, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::WorldChunks
-  ChunkPrefab: {fileID: 494133064943186793, guid: c41a7ac39e3b14c46b3a92f5f82ba51c, type: 3}
-  MovingObjectPrefab: {fileID: 8681007714334729466, guid: 7223777b68cbe58438ddb819faed9c68, type: 3}
 --- !u!114 &2992873168171678172
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -61,10 +47,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 22df6aa4394970e45966d762628d1de7, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ChunkSpawner
-  ChunkViewRadiusY: 12
-  ChunkViewRadiusXZ: 10
+  ChunkViewRadiusY: 8
+  ChunkViewRadiusXZ: 8
   player: {fileID: 0}
-  worldChunks: {fileID: 4669598331056278024}
+  worldChunks: {fileID: 815179737902619871}
   terrainGenerator: {fileID: 299360310651370329}
 --- !u!114 &299360310651370329
 MonoBehaviour:
@@ -113,3 +99,17 @@ Rigidbody:
   m_Interpolate: 0
   m_Constraints: 0
   m_CollisionDetection: 0
+--- !u!114 &815179737902619871
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7949673594106211034}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3d38e1643e3d59c429e6d86dff38655e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ChankManager
+  ChunkPrefab: {fileID: 494133064943186793, guid: c41a7ac39e3b14c46b3a92f5f82ba51c, type: 3}
+  MovingObjectPrefab: {fileID: 0}

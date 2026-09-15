@@ -8,7 +8,7 @@ public class ChunkSpawner : MonoBehaviour
     [SerializeField] int ChunkViewRadiusXZ = 4;
 
     [SerializeField] GameObject player;
-    [SerializeField] WorldChunks worldChunks;
+    [SerializeField] ChunkManager worldChunks;
     [SerializeField] TerrainGenerator terrainGenerator;
 
     Vector3Int previousPlayerChunkPosition;
@@ -17,7 +17,7 @@ public class ChunkSpawner : MonoBehaviour
 
     private void Awake()
     {
-        worldChunks = GetComponent<WorldChunks>();
+        worldChunks = GetComponent<ChunkManager>();
 
         previousPlayerChunkPosition = new Vector3Int(0, 0, 0);
     }

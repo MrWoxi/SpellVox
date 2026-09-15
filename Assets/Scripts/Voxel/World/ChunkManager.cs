@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using UnityEngine;
 
-public class WorldChunks : MonoBehaviour
+public class ChunkManager : MonoBehaviour
 {
     public static List<TKey> GetRandomItems<TKey, TValue>(
      IDictionary<TKey, TValue> dict, int count)
