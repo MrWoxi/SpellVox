@@ -5,6 +5,8 @@ using System.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.Audio;
 using UnityEngine.Rendering;
+using static UnityEditor.Recorder.OutputPath;
+using static UnityEditor.Searcher.SearcherWindow.Alignment;
 
 [RequireComponent(typeof(MeshFilter), typeof(MeshRenderer), typeof(MeshCollider))]
 public class ChunkRendererAsync : MonoBehaviour
@@ -24,14 +26,6 @@ public class ChunkRendererAsync : MonoBehaviour
     private MeshCollider meshCollider;
     private ChunkManager parentChunks;
 
-
-    // Статические направления (без аллокаций)
-    private static readonly Vector3Int Right = Vector3Int.right;
-    private static readonly Vector3Int Left = Vector3Int.left;
-    private static readonly Vector3Int Up = Vector3Int.up;
-    private static readonly Vector3Int Down = Vector3Int.down;
-    private static readonly Vector3Int Forward = Vector3Int.forward;
-    private static readonly Vector3Int Back = Vector3Int.back;
 
     private void Awake()
     {
@@ -71,7 +65,7 @@ public class ChunkRendererAsync : MonoBehaviour
     }
     private void CountActiveVoxels()
     {
-        if(chunkData.Voxels == null)
+        if (chunkData.Voxels == null)
         {
             chunkData.ActiveVoxelCount = 0;
             return;
@@ -88,13 +82,13 @@ public class ChunkRendererAsync : MonoBehaviour
                 }
             }
         }
-        if(chunkData.ActiveVoxelCount == 0)
+        if (chunkData.ActiveVoxelCount == 0)
         {
             chunkData.Voxels = null;
         }
     }
 
-    
+
 
     public async Task RenderingMeshAsync()
     {
@@ -107,7 +101,7 @@ public class ChunkRendererAsync : MonoBehaviour
         try
         {
             ChunkMeshData data = await Task.Run(() => GenerateMeshData());
-            ApplyMeshData(data); // ApplyMeshData выполняется в главном потоке!
+            ApplyMeshData(data);
         }
         finally
         {
@@ -129,21 +123,107 @@ public class ChunkRendererAsync : MonoBehaviour
             return new ChunkMeshData();
         }
 
-        for (int x = 0; x < ChunkData.ChunkSize; x++)
+
+        foreach (var leaf in chunkData.OctoTreeLinks.Values)
         {
-            for (int y = 0; y < ChunkData.ChunkSize; y++)
+            if (leaf.blockType == BlockType.Air) continue;
+
+            activeVoxels++;
+
+            if (leaf.Position.x + leaf.Size < ChunkData.ChunkSize)
             {
-                for (int z = 0; z < ChunkData.ChunkSize; z++)
+                var FindLeafsRight = leaf.FindLeafsRight(chunkData.OctoTreeLinks, chunkData.ChunkPosition);
+                if (FindLeafsRight.Length > 0) { GenerateSideRight(FindLeafsRight, leaf, verts, tris, uvs, uv3s); }
+            }
+            else
+            {
+                Vector3Int positionNeaborn = Vector3Int.one + Vector3Int.right;
+                var dataNeighbor = neighborChunkDatas[positionNeaborn.x, positionNeaborn.y, positionNeaborn.z];
+                if (dataNeighbor != null)
                 {
-                    if (chunkData.Voxels[x, y, z] == BlockType.Air) { continue; }
-                    activeVoxels++;
-                    Vector3Int position = new Vector3Int(x, y, z);
-                    if (GetVoxelAtPosition(position + Right) == BlockType.Air) GenerateSideX_Right(position, verts, tris, uvs, uv3s, chunkData.Voxels[x, y, z]);
-                    if (GetVoxelAtPosition(position + Left) == BlockType.Air) GenerateSideX_Left(position, verts, tris, uvs, uv3s, chunkData.Voxels[x, y, z]);
-                    if (GetVoxelAtPosition(position + Up) == BlockType.Air) GenerateSideY_Up(position, verts, tris, uvs, uv3s, chunkData.Voxels[x, y, z]);
-                    if (GetVoxelAtPosition(position + Down) == BlockType.Air) GenerateSideY_Down(position, verts, tris, uvs, uv3s, chunkData.Voxels[x, y, z]);
-                    if (GetVoxelAtPosition(position + Forward) == BlockType.Air) GenerateSideZ_Forward(position, verts, tris, uvs, uv3s, chunkData.Voxels[x, y, z]);
-                    if (GetVoxelAtPosition(position + Back) == BlockType.Air) GenerateSideZ_Back(position, verts, tris, uvs, uv3s, chunkData.Voxels[x, y, z]);
+                    var FindLeafsRight = leaf.FindLeafsRight(dataNeighbor.OctoTreeLinks, dataNeighbor.ChunkPosition);
+                    if (FindLeafsRight.Length > 0) { GenerateSideRight(FindLeafsRight, leaf, verts, tris, uvs, uv3s); }
+                }
+            }
+
+            if (leaf.Position.x > 0)
+            {
+                var FindLeafsLeft = leaf.FindLeafsLeft(chunkData.OctoTreeLinks, chunkData.ChunkPosition);
+                if (FindLeafsLeft.Length > 0) { GenerateSideLeft(FindLeafsLeft, leaf, verts, tris, uvs, uv3s); }
+            }
+            else
+            {
+                Vector3Int positionNeaborn = Vector3Int.one + Vector3Int.left;
+                var dataNeighbor = neighborChunkDatas[positionNeaborn.x, positionNeaborn.y, positionNeaborn.z];
+                if (dataNeighbor != null)
+                {
+                    var FindLeafsLeft = leaf.FindLeafsLeft(dataNeighbor.OctoTreeLinks, dataNeighbor.ChunkPosition);
+                    if (FindLeafsLeft.Length > 0) { GenerateSideLeft(FindLeafsLeft, leaf, verts, tris, uvs, uv3s); }
+                }
+            }
+
+            if (leaf.Position.y + leaf.Size < ChunkData.ChunkSize)
+            {
+                var FindLeafsUp = leaf.FindLeafsUp(chunkData.OctoTreeLinks, chunkData.ChunkPosition);
+                if (FindLeafsUp.Length > 0) { GenerateSideUp(FindLeafsUp, leaf, verts, tris, uvs, uv3s); }
+            }
+            else
+            {
+                Vector3Int positionNeaborn = Vector3Int.one + Vector3Int.up;
+                var dataNeighbor = neighborChunkDatas[positionNeaborn.x, positionNeaborn.y, positionNeaborn.z];
+
+                if (dataNeighbor != null)
+                {
+                    var FindLeafsUp = leaf.FindLeafsUp(dataNeighbor.OctoTreeLinks, dataNeighbor.ChunkPosition);
+                    if (FindLeafsUp.Length > 0) { GenerateSideUp(FindLeafsUp, leaf, verts, tris, uvs, uv3s); }
+                }
+            }
+
+            if (leaf.Position.y > 0)
+            {
+                var FindLeafsDown = leaf.FindLeafsDown(chunkData.OctoTreeLinks, chunkData.ChunkPosition);
+                if (FindLeafsDown.Length > 0) { GenerateSideDown(FindLeafsDown, leaf, verts, tris, uvs, uv3s); }
+            }
+            else
+            {
+                Vector3Int positionNeaborn = Vector3Int.one + Vector3Int.down;
+                var dataNeighbor = neighborChunkDatas[positionNeaborn.x, positionNeaborn.y, positionNeaborn.z];
+                if (dataNeighbor != null)
+                {
+                    var FindLeafsDown = leaf.FindLeafsDown(dataNeighbor.OctoTreeLinks, dataNeighbor.ChunkPosition);
+                    if (FindLeafsDown.Length > 0) { GenerateSideDown(FindLeafsDown, leaf, verts, tris, uvs, uv3s); }
+                }
+            }
+
+            if (leaf.Position.z + leaf.Size < ChunkData.ChunkSize)
+            {
+                var FindLeafsForward = leaf.FindLeafsForward(chunkData.OctoTreeLinks, chunkData.ChunkPosition);
+                if (FindLeafsForward.Length > 0) { GenerateSideForward(FindLeafsForward, leaf, verts, tris, uvs, uv3s); }
+            }
+            else
+            {
+                Vector3Int positionNeaborn = Vector3Int.one + Vector3Int.forward;
+                var dataNeighbor = neighborChunkDatas[positionNeaborn.x, positionNeaborn.y, positionNeaborn.z];
+                if (dataNeighbor != null)
+                {
+                    var FindLeafsForward = leaf.FindLeafsForward(dataNeighbor.OctoTreeLinks, dataNeighbor.ChunkPosition);
+                    if (FindLeafsForward.Length > 0) { GenerateSideForward(FindLeafsForward, leaf, verts, tris, uvs, uv3s); }
+                }
+            }
+
+            if (leaf.Position.z > 0)
+            {
+                var FindLeafsBack = leaf.FindLeafsBack(chunkData.OctoTreeLinks, chunkData.ChunkPosition);
+                if (FindLeafsBack.Length > 0) { GenerateSideBack(FindLeafsBack, leaf, verts, tris, uvs, uv3s); }
+            }
+            else
+            {
+                Vector3Int positionNeaborn = Vector3Int.one + Vector3Int.back;
+                var dataNeighbor = neighborChunkDatas[positionNeaborn.x, positionNeaborn.y, positionNeaborn.z];
+                if (dataNeighbor != null)
+                {
+                    var FindLeafsBack = leaf.FindLeafsBack(dataNeighbor.OctoTreeLinks, dataNeighbor.ChunkPosition);
+                    if (FindLeafsBack.Length > 0) { GenerateSideBack(FindLeafsBack, leaf, verts, tris, uvs, uv3s); }
                 }
             }
         }
@@ -169,7 +249,7 @@ public class ChunkRendererAsync : MonoBehaviour
     }
     private void ApplyMeshData(ChunkMeshData data)
     {
-        if(chunkData.Voxels == null)
+        if (chunkData.Voxels == null)
         {
             DisableChunk();
             return;
@@ -201,170 +281,11 @@ public class ChunkRendererAsync : MonoBehaviour
 
 
 
-    private BlockType GetVoxelAtPosition(Vector3Int voxelPosition)
-    {
-        if(chunkData.Voxels == null)
-        {
-            return BlockType.Grass;
-        }
-        if (voxelPosition.x >= 0 && voxelPosition.x < ChunkData.ChunkSize &&
-           voxelPosition.y >= 0 && voxelPosition.y < ChunkData.ChunkSize &&
-           voxelPosition.z >= 0 && voxelPosition.z < ChunkData.ChunkSize)
-        {
-            return chunkData.Voxels[voxelPosition.x, voxelPosition.y, voxelPosition.z];
-        }
-        else
-        {
-            Vector3Int neighborOffset = new Vector3Int(1, 1, 1);
-            if (voxelPosition.x < 0)
-            {
-                neighborOffset.x--;
-                voxelPosition.x += ChunkData.ChunkSize;
-            }
-            else if (voxelPosition.x >= ChunkData.ChunkSize)
-            {
-                neighborOffset.x++;
-                voxelPosition.x -= ChunkData.ChunkSize;
-            }
-            else if (voxelPosition.y < 0)
-            {
-                neighborOffset.y--;
-                voxelPosition.y += ChunkData.ChunkSize;
-            }
-            else if (voxelPosition.y >= ChunkData.ChunkSize)
-            {
-                neighborOffset.y++;
-                voxelPosition.y -= ChunkData.ChunkSize;
-            }
-            else if (voxelPosition.z < 0)
-            {
-                neighborOffset.z--;
-                voxelPosition.z += ChunkData.ChunkSize;
-
-            }
-            else if (voxelPosition.z >= ChunkData.ChunkSize)
-            {
-                neighborOffset.z++;
-                voxelPosition.z -= ChunkData.ChunkSize;
-            }
-
-            var neighbor = neighborChunkDatas[neighborOffset.x, neighborOffset.y, neighborOffset.z];
-
-            if (neighbor != null && neighbor.Voxels != null)
-            {
-                return neighbor.Voxels[voxelPosition.x, voxelPosition.y, voxelPosition.z];
-            }
-
-            return BlockType.Grass;
-        }
-    }
 
 
-    private void GenerateSideZ_Back(Vector3Int voxelPosition, List<Vector3> verts, List<int> tris, List<Vector2> uvs, List<Vector3> uv3s, BlockType blockType)
-    {
-        float index = (float)blockType;
-        uv3s.Add(new Vector3(index, 0f, 0f));
-        uv3s.Add(new Vector3(index, 0f, 0f));
-        uv3s.Add(new Vector3(index, 0f, 0f));
-        uv3s.Add(new Vector3(index, 0f, 0f));
-
-        verts.Add((new Vector3(0, 0, 0) + voxelPosition) * ChunkData.VoxelScale);
-        verts.Add((new Vector3(0, 1, 0) + voxelPosition) * ChunkData.VoxelScale);
-        verts.Add((new Vector3(1, 0, 0) + voxelPosition) * ChunkData.VoxelScale);
-        verts.Add((new Vector3(1, 1, 0) + voxelPosition) * ChunkData.VoxelScale);
-
-        AddQuadTriangles(verts, tris, uvs);
-    }
-    private void GenerateSideZ_Forward(Vector3Int voxelPosition, List<Vector3> verts, List<int> tris, List<Vector2> uvs, List<Vector3> uv3s, BlockType blockType)
-    {
-        float index = (float)blockType;
-        uv3s.Add(new Vector3(index, 0f, 0f));
-        uv3s.Add(new Vector3(index, 0f, 0f));
-        uv3s.Add(new Vector3(index, 0f, 0f));
-        uv3s.Add(new Vector3(index, 0f, 0f));
-
-        verts.Add((new Vector3(0, 0, 1) + voxelPosition) * ChunkData.VoxelScale);
-        verts.Add((new Vector3(1, 0, 1) + voxelPosition) * ChunkData.VoxelScale);
-        verts.Add((new Vector3(0, 1, 1) + voxelPosition) * ChunkData.VoxelScale);
-        verts.Add((new Vector3(1, 1, 1) + voxelPosition) * ChunkData.VoxelScale);
-        AddQuadTriangles(verts, tris, uvs);
-    }
-
-    private void GenerateSideX_Left(Vector3Int voxelPosition, List<Vector3> verts, List<int> tris, List<Vector2> uvs, List<Vector3> uv3s, BlockType blockType)
-    {
-        float index = (float)blockType;
-        uv3s.Add(new Vector3(index, 0f, 0f));
-        uv3s.Add(new Vector3(index, 0f, 0f));
-        uv3s.Add(new Vector3(index, 0f, 0f));
-        uv3s.Add(new Vector3(index, 0f, 0f));
-        verts.Add((new Vector3(0, 0, 0) + voxelPosition) * ChunkData.VoxelScale);
-        verts.Add((new Vector3(0, 0, 1) + voxelPosition) * ChunkData.VoxelScale);
-        verts.Add((new Vector3(0, 1, 0) + voxelPosition) * ChunkData.VoxelScale);
-        verts.Add((new Vector3(0, 1, 1) + voxelPosition) * ChunkData.VoxelScale);
-
-        AddQuadTriangles(verts, tris, uvs);
-    }
-    private void GenerateSideX_Right(Vector3Int voxelPosition, List<Vector3> verts, List<int> tris, List<Vector2> uvs, List<Vector3> uv3s, BlockType blockType)
-    {
-        float index = (float)blockType;
-        uv3s.Add(new Vector3(index, 0f, 0f));
-        uv3s.Add(new Vector3(index, 0f, 0f));
-        uv3s.Add(new Vector3(index, 0f, 0f));
-        uv3s.Add(new Vector3(index, 0f, 0f));
-        verts.Add((new Vector3(1, 0, 0) + voxelPosition) * ChunkData.VoxelScale);
-        verts.Add((new Vector3(1, 1, 0) + voxelPosition) * ChunkData.VoxelScale);
-        verts.Add((new Vector3(1, 0, 1) + voxelPosition) * ChunkData.VoxelScale);
-        verts.Add((new Vector3(1, 1, 1) + voxelPosition) * ChunkData.VoxelScale);
-
-        AddQuadTriangles(verts, tris, uvs);
-    }
-
-    private void GenerateSideY_Down(Vector3Int voxelPosition, List<Vector3> verts, List<int> tris, List<Vector2> uvs, List<Vector3> uv3s, BlockType blockType)
-    {
-        float index = (float)blockType;
-        uv3s.Add(new Vector3(index, 0f, 0f));
-        uv3s.Add(new Vector3(index, 0f, 0f));
-        uv3s.Add(new Vector3(index, 0f, 0f));
-        uv3s.Add(new Vector3(index, 0f, 0f));
-        verts.Add((new Vector3(0, 0, 0) + voxelPosition) * ChunkData.VoxelScale);
-        verts.Add((new Vector3(1, 0, 0) + voxelPosition) * ChunkData.VoxelScale);
-        verts.Add((new Vector3(0, 0, 1) + voxelPosition) * ChunkData.VoxelScale);
-        verts.Add((new Vector3(1, 0, 1) + voxelPosition) * ChunkData.VoxelScale);
-
-        AddQuadTriangles(verts, tris, uvs);
-    }
-    private void GenerateSideY_Up(Vector3Int voxelPosition, List<Vector3> verts, List<int> tris, List<Vector2> uvs, List<Vector3> uv3s, BlockType blockType)
-    {
-        float index = (float)blockType;
-        uv3s.Add(new Vector3(index, 0f, 0f));
-        uv3s.Add(new Vector3(index, 0f, 0f));
-        uv3s.Add(new Vector3(index, 0f, 0f));
-        uv3s.Add(new Vector3(index, 0f, 0f));
-        verts.Add((new Vector3(0, 1, 0) + voxelPosition) * ChunkData.VoxelScale);
-        verts.Add((new Vector3(0, 1, 1) + voxelPosition) * ChunkData.VoxelScale);
-        verts.Add((new Vector3(1, 1, 0) + voxelPosition) * ChunkData.VoxelScale);
-        verts.Add((new Vector3(1, 1, 1) + voxelPosition) * ChunkData.VoxelScale);
-
-        AddQuadTriangles(verts, tris, uvs);
-    }
-    private void AddQuadTriangles(List<Vector3> verts, List<int> tris, List<Vector2> uvs)
-    {
-        
-        uvs.Add(new Vector2(0, 0));
-        uvs.Add(new Vector2(0, 1));
-        uvs.Add(new Vector2(1, 0));
-        uvs.Add(new Vector2(1, 1));
 
 
-        int vertexCount = verts.Count;
-        tris.Add(vertexCount - 4);
-        tris.Add(vertexCount - 3);
-        tris.Add(vertexCount - 2);
 
-        tris.Add(vertexCount - 3);
-        tris.Add(vertexCount - 1);
-        tris.Add(vertexCount - 2);
-    }
     public async Task DeleteBlocksAsync(Vector3 worldHitPoint, float worldRadius)
     {
         if (chunkData.Voxels == null)
@@ -372,7 +293,7 @@ public class ChunkRendererAsync : MonoBehaviour
             return;
         }
         Vector3 localPoint = transform.InverseTransformPoint(worldHitPoint);
-        await _semaphore.WaitAsync(); 
+        await _semaphore.WaitAsync();
         try
         {
             BlockType[,,] returnVoxel = await Task.Run(() =>
@@ -440,7 +361,7 @@ public class ChunkRendererAsync : MonoBehaviour
     }
     public async void DeleteBlocksAsyncRandom(Vector3 worldHitPoint, float worldRadius, int min, int max)
     {
-        if(chunkData.Voxels == null)
+        if (chunkData.Voxels == null)
         {
             return;
         }
@@ -570,5 +491,225 @@ public class ChunkRendererAsync : MonoBehaviour
             _semaphore.Release();
         }
     }
+
+
+    private void GenerateSideRight(OctreeNode[] octreeNodes, OctreeNode target, List<Vector3> verts, List<int> tris, List<Vector2> uvs, List<Vector3> uv3s)
+    {
+
+
+        foreach (OctreeNode node in octreeNodes)
+        {
+            if (node.blockType == BlockType.Air || node.blockType == null)
+            {
+                if (node.Size < target.Size)
+                {
+                    verts.Add((new Vector3(0, 0, 0) * node.Size + GetItogPositionBig(node, target)) * ChunkData.VoxelScale);
+                    verts.Add((new Vector3(0, 1, 0) * node.Size + GetItogPositionBig(node, target)) * ChunkData.VoxelScale);
+                    verts.Add((new Vector3(0, 0, 1) * node.Size + GetItogPositionBig(node, target)) * ChunkData.VoxelScale);
+                    verts.Add((new Vector3(0, 1, 1) * node.Size + GetItogPositionBig(node, target)) * ChunkData.VoxelScale);
+                }
+                else
+                {
+                    verts.Add((new Vector3(1, 0, 0) * target.Size + GetItogPositionSmall(node, target, Vector3Int.right)) * ChunkData.VoxelScale);
+                    verts.Add((new Vector3(1, 1, 0) * target.Size + GetItogPositionSmall(node, target, Vector3Int.right)) * ChunkData.VoxelScale);
+                    verts.Add((new Vector3(1, 0, 1) * target.Size + GetItogPositionSmall(node, target, Vector3Int.right)) * ChunkData.VoxelScale);
+                    verts.Add((new Vector3(1, 1, 1) * target.Size + GetItogPositionSmall(node, target, Vector3Int.right)) * ChunkData.VoxelScale);
+                }
+
+                AddQuadTriangles(verts, tris, uvs);
+            }
+        }
+    }
+    private void GenerateSideLeft(OctreeNode[] octreeNodes, OctreeNode target, List<Vector3> verts, List<int> tris, List<Vector2> uvs, List<Vector3> uv3s)
+    {
+
+
+        foreach (OctreeNode node in octreeNodes)
+        {
+            if (node.blockType == BlockType.Air || node.blockType == null)
+            {
+                if (node.Size < target.Size)
+                {
+                    verts.Add((new Vector3(1, 0, 0) * node.Size + GetItogPositionBig(node, target)) * ChunkData.VoxelScale);
+                    verts.Add((new Vector3(1, 0, 1) * node.Size + GetItogPositionBig(node, target)) * ChunkData.VoxelScale);
+                    verts.Add((new Vector3(1, 1, 0) * node.Size + GetItogPositionBig(node, target)) * ChunkData.VoxelScale);
+                    verts.Add((new Vector3(1, 1, 1) * node.Size + GetItogPositionBig(node, target)) * ChunkData.VoxelScale);
+                }
+                else
+                {
+                    verts.Add((new Vector3(0, 0, 0) * target.Size + GetItogPositionSmall(node, target, Vector3Int.zero)) * ChunkData.VoxelScale);
+                    verts.Add((new Vector3(0, 0, 1) * target.Size + GetItogPositionSmall(node, target, Vector3Int.zero)) * ChunkData.VoxelScale);
+                    verts.Add((new Vector3(0, 1, 0) * target.Size + GetItogPositionSmall(node, target, Vector3Int.zero)) * ChunkData.VoxelScale);
+                    verts.Add((new Vector3(0, 1, 1) * target.Size + GetItogPositionSmall(node, target, Vector3Int.zero)) * ChunkData.VoxelScale);
+                }
+                AddQuadTriangles(verts, tris, uvs);
+            }
+        }
+    }
+    private void GenerateSideUp(OctreeNode[] octreeNodes, OctreeNode target, List<Vector3> verts, List<int> tris, List<Vector2> uvs, List<Vector3> uv3s)
+    {
+
+
+
+        foreach (OctreeNode node in octreeNodes)
+        {
+             if (node.blockType == BlockType.Air || node.blockType == null)
+            {
+                if (node.Size < target.Size)
+                {
+                    verts.Add((new Vector3(0, 0, 0) * node.Size + GetItogPositionBig(node, target)) * ChunkData.VoxelScale);
+                    verts.Add((new Vector3(0, 0, 1) * node.Size + GetItogPositionBig(node, target)) * ChunkData.VoxelScale);
+                    verts.Add((new Vector3(1, 0, 0) * node.Size + GetItogPositionBig(node, target)) * ChunkData.VoxelScale);
+                    verts.Add((new Vector3(1, 0, 1) * node.Size + GetItogPositionBig(node, target)) * ChunkData.VoxelScale);
+                }
+                else
+                {
+                    verts.Add((new Vector3(0, 1, 0) * target.Size + GetItogPositionSmall(node, target, Vector3Int.up)) * ChunkData.VoxelScale);
+                    verts.Add((new Vector3(0, 1, 1) * target.Size + GetItogPositionSmall(node, target, Vector3Int.up)) * ChunkData.VoxelScale);
+                    verts.Add((new Vector3(1, 1, 0) * target.Size + GetItogPositionSmall(node, target, Vector3Int.up)) * ChunkData.VoxelScale);
+                    verts.Add((new Vector3(1, 1, 1) * target.Size + GetItogPositionSmall(node, target, Vector3Int.up)) * ChunkData.VoxelScale);
+                }
+                AddQuadTriangles(verts, tris, uvs);
+            }
+        }
+    }
+    private void GenerateSideDown(OctreeNode[] octreeNodes, OctreeNode target, List<Vector3> verts, List<int> tris, List<Vector2> uvs, List<Vector3> uv3s)
+    {
+
+
+        foreach (OctreeNode node in octreeNodes)
+        {
+            if (node.blockType == BlockType.Air || node.blockType == null)
+            {
+                if (node.Size < target.Size)
+                {
+                    verts.Add((new Vector3(0, 1, 0) * node.Size + GetItogPositionBig(node, target)) * ChunkData.VoxelScale);
+                    verts.Add((new Vector3(1, 1, 0) * node.Size + GetItogPositionBig(node, target)) * ChunkData.VoxelScale);
+                    verts.Add((new Vector3(0, 1, 1) * node.Size + GetItogPositionBig(node, target)) * ChunkData.VoxelScale);
+                    verts.Add((new Vector3(1, 1, 1) * node.Size + GetItogPositionBig(node, target)) * ChunkData.VoxelScale);
+                }
+                else
+                {
+                    verts.Add((new Vector3(0, 0, 0) * target.Size + GetItogPositionSmall(node, target, Vector3Int.zero)) * ChunkData.VoxelScale);
+                    verts.Add((new Vector3(1, 0, 0) * target.Size + GetItogPositionSmall(node, target, Vector3Int.zero)) * ChunkData.VoxelScale);
+                    verts.Add((new Vector3(0, 0, 1) * target.Size + GetItogPositionSmall(node, target, Vector3Int.zero)) * ChunkData.VoxelScale);
+                    verts.Add((new Vector3(1, 0, 1) * target.Size + GetItogPositionSmall(node, target, Vector3Int.zero)) * ChunkData.VoxelScale);
+                }
+                AddQuadTriangles(verts, tris, uvs);
+            }
+        }
+    }
+    private void GenerateSideForward(OctreeNode[] octreeNodes, OctreeNode target, List<Vector3> verts, List<int> tris, List<Vector2> uvs, List<Vector3> uv3s)
+    {
+
+
+        foreach (OctreeNode node in octreeNodes)
+        {
+            if (node.blockType == BlockType.Air || node.blockType == null)
+            {
+                if (node.Size < target.Size)
+                {
+                    verts.Add((new Vector3(0, 0, 0) * node.Size + GetItogPositionBig(node, target)) * ChunkData.VoxelScale);
+                    verts.Add((new Vector3(1, 0, 0) * node.Size + GetItogPositionBig(node, target)) * ChunkData.VoxelScale);
+                    verts.Add((new Vector3(0, 1, 0) * node.Size + GetItogPositionBig(node, target)) * ChunkData.VoxelScale);
+                    verts.Add((new Vector3(1, 1, 0) * node.Size + GetItogPositionBig(node, target)) * ChunkData.VoxelScale);
+                }
+                else
+                {
+                    verts.Add((new Vector3(0, 0, 1) * target.Size + GetItogPositionSmall(node, target, Vector3Int.forward)) * ChunkData.VoxelScale);
+                    verts.Add((new Vector3(1, 0, 1) * target.Size + GetItogPositionSmall(node, target, Vector3Int.forward)) * ChunkData.VoxelScale);
+                    verts.Add((new Vector3(0, 1, 1) * target.Size + GetItogPositionSmall(node, target, Vector3Int.forward)) * ChunkData.VoxelScale);
+                    verts.Add((new Vector3(1, 1, 1) * target.Size + GetItogPositionSmall(node, target, Vector3Int.forward)) * ChunkData.VoxelScale);
+                }
+                AddQuadTriangles(verts, tris, uvs);
+            }
+        }
+    }
+    private void GenerateSideBack(OctreeNode[] octreeNodes, OctreeNode target, List<Vector3> verts, List<int> tris, List<Vector2> uvs, List<Vector3> uv3s)
+    {
+
+        foreach (OctreeNode node in octreeNodes)
+        {
+            if (node.blockType == BlockType.Air || node.blockType == null)
+            {
+                if (node.Size < target.Size)
+                {
+                    verts.Add((new Vector3(0, 0, 1) * node.Size + GetItogPositionBig(node, target)) * ChunkData.VoxelScale);
+                    verts.Add((new Vector3(0, 1, 1) * node.Size + GetItogPositionBig(node, target)) * ChunkData.VoxelScale);
+                    verts.Add((new Vector3(1, 0, 1) * node.Size + GetItogPositionBig(node, target)) * ChunkData.VoxelScale);
+                    verts.Add((new Vector3(1, 1, 1) * node.Size + GetItogPositionBig(node, target)) * ChunkData.VoxelScale);
+                }
+                else
+                {
+                    verts.Add((new Vector3(0, 0, 0) * target.Size + GetItogPositionSmall(node, target, Vector3Int.zero)) * ChunkData.VoxelScale);
+                    verts.Add((new Vector3(0, 1, 0) * target.Size + GetItogPositionSmall(node, target, Vector3Int.zero)) * ChunkData.VoxelScale);
+                    verts.Add((new Vector3(1, 0, 0) * target.Size + GetItogPositionSmall(node, target, Vector3Int.zero)) * ChunkData.VoxelScale);
+                    verts.Add((new Vector3(1, 1, 0) * target.Size + GetItogPositionSmall(node, target, Vector3Int.zero)) * ChunkData.VoxelScale);
+                }
+                AddQuadTriangles(verts, tris, uvs);
+            }
+        }
+    }
+    private Vector3Int GetItogPositionBig(OctreeNode node, OctreeNode target)
+    {
+
+        return node.Position + (node.ChunkPosition - target.ChunkPosition) * ChunkData.ChunkSize;
+    }
+
+    private Vector3Int GetItogPositionSmall(OctreeNode node, OctreeNode target, Vector3Int axis)
+    {
+        return target.Position;
+    }
+    private void AddQuadTriangles(List<Vector3> verts, List<int> tris, List<Vector2> uvs)
+    {
+
+        uvs.Add(new Vector2(0, 0));
+        uvs.Add(new Vector2(0, 1));
+        uvs.Add(new Vector2(1, 0));
+        uvs.Add(new Vector2(1, 1));
+
+
+        int vertexCount = verts.Count;
+        tris.Add(vertexCount - 4);
+        tris.Add(vertexCount - 3);
+        tris.Add(vertexCount - 2);
+
+        tris.Add(vertexCount - 3);
+        tris.Add(vertexCount - 1);
+        tris.Add(vertexCount - 2);
+    }
+    public bool Drawing = true;
+    public int MaxDepth = 5;
     
+    
+    private void OnDrawGizmos()
+    {
+        if (chunkData.ChunkPosition != Vector3Int.zero) return;
+        if (chunkData?.OctoTreeLinks == null) return;
+        DrawLeaves(chunkData.OctoTreeLinks.Values);
+    }
+
+    private void DrawLeaves(IEnumerable<OctreeNode> leaves)
+    {
+        foreach (var leaf in leaves)
+        {
+
+
+            Gizmos.color = GetColorFor(leaf.blockType);
+
+            Vector3 center = (Vector3)leaf.Position + Vector3.one * (leaf.Size / 2f);
+            Gizmos.DrawWireCube(center * ChunkData.VoxelScale, Vector3.one * leaf.Size * ChunkData.VoxelScale);
+        }
+    }
+
+    private Color GetColorFor(BlockType t)
+    {
+        return t switch
+        {
+            BlockType.Grass => Color.green,
+            BlockType.Stone => Color.gray,
+            BlockType.Air => Color.gray,
+            _ => Color.white,
+        };
+    }
 }

@@ -67,10 +67,9 @@ public class ChunkSpawner : MonoBehaviour
 
                     if (worldChunks.ChunkGameObjects.TryGetValue(chunkPosition, out GameObject existingChunk)) continue;
 
-                    ChunkData chunkData = new ChunkData();
+                    ChunkData chunkData = new ChunkData(terrainGenerator.GenerateChunkData(chunkPosition), chunkPosition);
 
-                    chunkData.Voxels = terrainGenerator.GenerateChunkData(chunkPosition);
-                    chunkData.ChunkPosition = chunkPosition;
+
 
                     GameObject newChunk = Instantiate(
                         worldChunks.ChunkPrefab,
