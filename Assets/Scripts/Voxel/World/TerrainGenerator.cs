@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using Unity.Collections;
 using UnityEngine;
 
 public class TerrainGenerator : MonoBehaviour
@@ -15,7 +17,6 @@ public class TerrainGenerator : MonoBehaviour
     }
 
     private FastNoiseLite[] noiseOctaves;
-    private BlockType[,,] solidChunkVoxelData = new BlockType[ChunkData.ChunkSize, ChunkData.ChunkSize, ChunkData.ChunkSize];
 
     public void Awake()
     {
@@ -28,37 +29,25 @@ public class TerrainGenerator : MonoBehaviour
         }
     }
 
-    private void Start()
+    public ChunkData GenerateChunkData(Vector3Int chunkPosition)
     {
-        for (int x = 0; x < ChunkData.ChunkSize; x++)
-            for (int y = 0; y < ChunkData.ChunkSize; y++)
-                for (int z = 0; z < ChunkData.ChunkSize; z++)
-                    solidChunkVoxelData[x, y, z] = BlockType.Grass;
-    }
-
-    public BlockType[,,] GenerateChunkData(Vector3Int chunkPosition)
-    {
-        // Чанк целиком выше рельефа — пустой
         for (int i = 0; i < Octaves.Length; i++)
         {
             if (chunkPosition.y * ChunkData.ChunkSize * ChunkData.VoxelScale > Octaves[i].Amplitude * 2)
             {
-                return null;
+                return new ChunkData(chunkPosition, BlockType.Air);
             }
         }
 
-        // Чанк целиком ниже рельефа — сплошной
         for (int i = 0; i < Octaves.Length; i++)
         {
             if (chunkPosition.y * ChunkData.ChunkSize * ChunkData.VoxelScale < Octaves[i].Amplitude * 2 * -1)
             {
-                var solidVoxels = new BlockType[ChunkData.ChunkSize, ChunkData.ChunkSize, ChunkData.ChunkSize];
-                Array.Copy(solidChunkVoxelData, solidVoxels, solidChunkVoxelData.Length);
-                return solidVoxels;
+                return new ChunkData(chunkPosition, BlockType.Stone);
             }
         }
 
-        BlockType[,,] chunkVoxelData = new BlockType[ChunkData.ChunkSize, ChunkData.ChunkSize, ChunkData.ChunkSize];
+        var blocks = new NativeArray<BlockType>(ChunkData.ChunkSize * ChunkData.ChunkSize * ChunkData.ChunkSize, Allocator.Persistent);
 
         for (int localX = 0; localX < ChunkData.ChunkSize; localX++)
         {
@@ -76,16 +65,17 @@ public class TerrainGenerator : MonoBehaviour
 
                     if (worldY < worldHeight)
                     {
-                        chunkVoxelData[localX, localY, localZ] = BlockType.Grass;
+                        int index = localZ * ChunkData.ChunkSize * ChunkData.ChunkSize + localY * ChunkData.ChunkSize + localX;
+                        blocks[index] = BlockType.Stone;
                     }
-                    else
-                    {
-                        chunkVoxelData[localX, localY, localZ] = BlockType.Air;
-                    }
+
                 }
             }
         }
-        return chunkVoxelData;
+        ChunkData chunkData = new ChunkData(blocks, chunkPosition);
+        blocks.Dispose();
+
+        return chunkData;
     }
 
     private float GetHeight(float worldX, float worldZ)

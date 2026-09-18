@@ -11,9 +11,9 @@ public class ExplosionParticles : MonoBehaviour
 
     // Эталонный взрыв: количество частиц масштабируется от его объёма и площади
     const float DefaultRadius = 10f;
-    const float DefaultFireParticleCount = 5000f;
-    const float DefaultSmokeParticleCount = 50f;
-    const float DefaultShardsParticleCount = 400f;
+    const float DefaultFireParticleCount = 0;//5000f;
+    const float DefaultSmokeParticleCount = 0;//50f;
+    const float DefaultShardsParticleCount = 0;//400f;
 
     private FireBallData fireBallData;
 

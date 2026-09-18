@@ -1,14 +1,32 @@
+using System;
 using System.Collections.Generic;
+using Unity.Burst;
+using Unity.Collections;
+using Unity.Mathematics;
 using UnityEngine;
-using UnityEngineInternal;
+using UnityEngine.SocialPlatforms;
+using UnityEngine.UIElements;
+using static UnityEngine.Rendering.DebugUI;
+
+
+
 
 public readonly struct NodeKey : System.IEquatable<NodeKey>
 {
+
     public readonly int X, Y, Z, Size;
 
     public NodeKey(int x, int y, int z, int size)
     {
         X = x; Y = y; Z = z; Size = size;
+    }
+
+    public NodeKey(OctreeNode node)
+    {
+        X = node.Position.x;
+        Y = node.Position.y;
+        Z = node.Position.z;
+        Size = node.Size;
     }
 
     public bool Equals(NodeKey o) => X == o.X && Y == o.Y && Z == o.Z && Size == o.Size;
@@ -23,7 +41,6 @@ public class OctreeNode
     public Vector3Int ChunkPosition;
     public bool IsLeaf;
     public BlockType blockType;
-    public byte ChildMask;
     public OctreeNode[] Child;
 
     public int MinX => Position.x;
@@ -38,17 +55,17 @@ public class OctreeNode
         InitEmpty(null);
     }
 
-    public OctreeNode(int _Size, Vector3Int _Position, BlockType _blockType)
+    public OctreeNode(int _Size, Vector3Int _Position, BlockType _blockType, Vector3Int _ChunkPosition)
     {
         Size = _Size;
         Position = _Position;
+        ChunkPosition = _ChunkPosition;
         blockType = _blockType;
         IsLeaf = true;
-        ChildMask = 0;
         Child = null;
     }
 
-    public OctreeNode(BlockType[,,] ChunkBlokData, int _Size, Vector3Int _Position,
+    public OctreeNode(NativeArray<BlockType> ChunkBlokData, int _Size, Vector3Int _Position,
                       Dictionary<NodeKey, OctreeNode> OctoTreeLinks, Vector3Int _ChunkPosition)
     {
         Size = _Size;
@@ -62,48 +79,25 @@ public class OctreeNode
 
         if (_Size < 2)
         {
-            blockType = ChunkBlokData[Position.x, Position.y, Position.z];
+
+            blockType = ChunkBlokData[Position.z * ChunkData.ChunkSize * ChunkData.ChunkSize + Position.y * ChunkData.ChunkSize + Position.x];
             IsLeaf = true;
-            ChildMask = 0;
             Child = null;
             Register(OctoTreeLinks);
             return;
         }
 
-        int maxX = ChunkBlokData.GetLength(0);
-        int maxY = ChunkBlokData.GetLength(1);
-        int maxZ = ChunkBlokData.GetLength(2);
 
-        if (Position.x < 0 || Position.y < 0 || Position.z < 0 ||
-            Position.x + _Size > maxX ||
-            Position.y + _Size > maxY ||
-            Position.z + _Size > maxZ)
-        {
-            Debug.LogError($"OctreeNode out of bounds: pos={Position}, size={_Size}");
-            InitEmpty(OctoTreeLinks);
-            return;
-        }
 
-        BlockType defolt = ChunkBlokData[Position.x, Position.y, Position.z];
-        bool allSame = true;
+        int index = Position.z * ChunkData.ChunkSize * ChunkData.ChunkSize + Position.y * ChunkData.ChunkSize + Position.x;
+        BlockType defolt = ChunkBlokData[index];
 
-        for (int dx = 0; dx < _Size && allSame; dx++)
-        {
-            for (int dy = 0; dy < _Size && allSame; dy++)
-            {
-                for (int dz = 0; dz < _Size && allSame; dz++)
-                {
-                    if (ChunkBlokData[Position.x + dx, Position.y + dy, Position.z + dz] != defolt)
-                        allSame = false;
-                }
-            }
-        }
+        bool allSame = AllEqualBurst(ChunkBlokData, defolt, Position, Size);
 
         if (allSame)
         {
             blockType = defolt;
             IsLeaf = true;
-            ChildMask = 0;
             Child = null;
             Register(OctoTreeLinks);
             return;
@@ -111,7 +105,6 @@ public class OctreeNode
 
         IsLeaf = false;
         Child = new OctreeNode[8];
-        ChildMask = 0;
         InitChildNode(ChunkBlokData, OctoTreeLinks);
     }
 
@@ -119,12 +112,11 @@ public class OctreeNode
     {
         blockType = BlockType.Air;
         IsLeaf = true;
-        ChildMask = 0;
         Child = null;
         Register(OctoTreeLinks);
     }
 
-    private void InitChildNode(BlockType[,,] ChunkBlokData, Dictionary<NodeKey, OctreeNode> OctoTreeLinks)
+    private void InitChildNode(NativeArray<BlockType> ChunkBlokData, Dictionary<NodeKey, OctreeNode> OctoTreeLinks)
     {
         int half = Size / 2;
 
@@ -138,9 +130,27 @@ public class OctreeNode
 
             Child[i] = new OctreeNode(ChunkBlokData, half, childPosition, OctoTreeLinks, ChunkPosition);
 
-            if (Child[i] != null)
-                ChildMask |= (byte)(1 << i);
+
         }
+    }
+
+    public OctreeNode[] CrashNodeInChildren()
+    {
+        int half = Size / 2;
+        IsLeaf = false;
+        Child = new OctreeNode[8];
+
+        for (int i = 0; i < 8; i++)
+        {
+            int ox = ((i & 1) != 0) ? half : 0;
+            int oy = ((i & 2) != 0) ? half : 0;
+            int oz = ((i & 4) != 0) ? half : 0;
+
+            Vector3Int childPosition = Position + new Vector3Int(ox, oy, oz);
+            Child[i] = new OctreeNode(half, childPosition,blockType, ChunkPosition);
+
+        }
+        return Child;
     }
 
     private void Register(Dictionary<NodeKey, OctreeNode> OctoTreeLinks)
@@ -149,6 +159,25 @@ public class OctreeNode
         if (!IsLeaf) return;
 
         OctoTreeLinks[new NodeKey(Position.x, Position.y, Position.z, Size)] = this;
+    }
+
+    [BurstCompile]
+    static bool AllEqualBurst(NativeArray<BlockType> array, BlockType value, Vector3Int Position, int Size)
+    {
+        
+        for (int x = Position.x; x < Position.x + Size; x++)
+        {
+            for (int y = Position.y; y < Position.y + Size; y++)
+            {
+                for (int z = Position.z; z < Position.z + Size; z++)
+                {
+                    int index = z * ChunkData.ChunkSize * ChunkData.ChunkSize + y * ChunkData.ChunkSize + x;
+                    if (array[index] != value)
+                        return false;
+                }
+            }
+        }
+        return true;
     }
 
     public OctreeNode[] FindLeafsRight(Dictionary<NodeKey, OctreeNode> OctoTreeLinks, Vector3Int ChunkPositionNeaborn)
@@ -206,7 +235,7 @@ public class OctreeNode
 
                     if (s > Size)
                     {
-                        ax = (Position.x - s - Distans.x) & ~(s - 1);
+                        ax = (Position.x - Size - Distans.x) & ~(s - 1);
                         ay = (Position.y - Distans.y) & ~(s - 1);
                         az = (Position.z - Distans.z) & ~(s - 1);
                     }
@@ -283,7 +312,7 @@ public class OctreeNode
                     if (s > Size)
                     {
                         ax = (Position.x - Distans.x) & ~(s - 1);
-                        ay = (Position.y - s- Distans.y) & ~(s - 1);
+                        ay = (Position.y - Size - Distans.y) & ~(s - 1);
                         az = (Position.z - Distans.z) & ~(s - 1);
                     }
                     else
@@ -362,7 +391,7 @@ public class OctreeNode
                     {
                         ax = (Position.x - Distans.x) & ~(s - 1);
                         ay = (Position.y - Distans.y) & ~(s - 1);
-                        az = (Position.z - s - Distans.z) & ~(s - 1);
+                        az = (Position.z - Size - Distans.z) & ~(s - 1);
                     }
                     else
                     {
@@ -381,5 +410,78 @@ public class OctreeNode
         }
         return LinksOctoLeaf.ToArray();
     }
+    public OctreeNode[] FindLeafs(Dictionary<NodeKey, OctreeNode> OctoTreeLinks,
+                              Vector3Int ChunkPositionNeaborn, Vector3Int axis)
+    {
+        int axisSum = axis.x + axis.y + axis.z;
+        if (axisSum != 1 && axisSum != -1)
+        {
+            Debug.LogError($"FindLeafs: axis={axis}");
+            return new OctreeNode[0];
+        }
 
+        List<OctreeNode> LinksOctoLeaf = new List<OctreeNode>();
+        HashSet<OctreeNode> seen = new HashSet<OctreeNode>();
+        int TotalSize = Size * Size;
+        int SumSize = 0;
+        Vector3Int Distans = (ChunkPositionNeaborn - ChunkPosition) * ChunkData.ChunkSize;
+
+        for (int s = ChunkData.ChunkSize; s >= 1 && SumSize <= TotalSize; s /= 2)
+        {
+            int steps = Size / s;
+            if (steps < 1) steps = 1;
+
+            for (int px = 0; px < steps && SumSize <= TotalSize; px++)
+            {
+                for (int py = 0; py < steps && SumSize <= TotalSize; py++)
+                {
+                    for (int pz = 0; pz < steps && SumSize <= TotalSize; pz++)
+                    {
+                        int ax, ay, az;
+
+                        if (axisSum == -1)
+                        {
+                            if (s > Size)
+                            {
+                                ax = (Position.x + Size * axis.x - Distans.x) & ~(s - 1);
+                                ay = (Position.y + Size * axis.y - Distans.y) & ~(s - 1);
+                                az = (Position.z + Size * axis.z - Distans.z) & ~(s - 1);
+                            }
+                            else
+                            {
+                                ax = Position.x + s * axis.x - Distans.x + px * s * (1 + axis.x);
+                                ay = Position.y + s * axis.y - Distans.y + py * s * (1 + axis.y);
+                                az = Position.z + s * axis.z - Distans.z + pz * s * (1 + axis.z);
+                            }
+                        }
+                        else
+                        {
+                            if (s > Size)
+                            {
+                                ax = (Position.x + Size * axis.x - Distans.x) & ~(s - 1);
+                                ay = (Position.y + Size * axis.y - Distans.y) & ~(s - 1);
+                                az = (Position.z + Size * axis.z - Distans.z) & ~(s - 1);
+                            }
+                            else
+                            {
+                                ax = Position.x + Size * axis.x - Distans.x + px * s * (1 - axis.x);
+                                ay = Position.y + Size * axis.y - Distans.y + py * s * (1 - axis.y);
+                                az = Position.z + Size * axis.z - Distans.z + pz * s * (1 - axis.z);
+                            }
+                        }
+
+                        if (OctoTreeLinks.TryGetValue(new NodeKey(ax, ay, az, s), out var n))
+                        {
+                            if (seen.Add(n))
+                            {
+                                SumSize += s * s;
+                                LinksOctoLeaf.Add(n);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        return LinksOctoLeaf.ToArray();
+    }
 }

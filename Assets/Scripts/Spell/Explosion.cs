@@ -8,7 +8,7 @@ public class Explosion : MonoBehaviour
     private void Awake()
     {
         data = GetComponent<FireBallData>();
-        GameObject rootObject = GameObject.Find("/ChunkManagerObject");
+        GameObject rootObject = GameObject.Find("/ChunkManager");
         MainChunkManager = rootObject.GetComponent<ChunkManager>();
     }
     public virtual void Explode()

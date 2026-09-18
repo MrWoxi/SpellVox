@@ -3,16 +3,13 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using UnityEngine;
-using UnityEngine.Audio;
-using UnityEngine.Rendering;
 using static UnityEditor.Recorder.OutputPath;
-using static UnityEditor.Searcher.SearcherWindow.Alignment;
+
 
 [RequireComponent(typeof(MeshFilter), typeof(MeshRenderer), typeof(MeshCollider))]
 public class ChunkRendererAsync : MonoBehaviour
 {
     private static readonly SemaphoreSlim _semaphore = new SemaphoreSlim(Environment.ProcessorCount);
-
     [NonSerialized]
     public ChunkData chunkData = new ChunkData();
 
@@ -38,7 +35,7 @@ public class ChunkRendererAsync : MonoBehaviour
     private void Start()
     {
         CacheNeighborChunks();
-        CountActiveVoxels();
+        chunkData.CountActiveVoxels();
     }
     private static readonly Vector3Int[] Directions = {
     new Vector3Int( 1, 0, 0), new Vector3Int(-1, 0, 0),
@@ -47,6 +44,7 @@ public class ChunkRendererAsync : MonoBehaviour
 };
     private void CacheNeighborChunks()
     {
+        
         Vector3Int center = new Vector3Int(1, 1, 1);
         foreach (Vector3Int position in Directions)
         {
@@ -63,36 +61,14 @@ public class ChunkRendererAsync : MonoBehaviour
             }
         }
     }
-    private void CountActiveVoxels()
-    {
-        if (chunkData.Voxels == null)
-        {
-            chunkData.ActiveVoxelCount = 0;
-            return;
-        }
-        chunkData.ActiveVoxelCount = 0;
-        for (int x = 0; x < ChunkData.ChunkSize; x++)
-        {
-            for (int y = 0; y < ChunkData.ChunkSize; y++)
-            {
-                for (int z = 0; z < ChunkData.ChunkSize; z++)
-                {
-                    if (chunkData.Voxels[x, y, z] != BlockType.Air)
-                        chunkData.ActiveVoxelCount += 1;
-                }
-            }
-        }
-        if (chunkData.ActiveVoxelCount == 0)
-        {
-            chunkData.Voxels = null;
-        }
-    }
+
 
 
 
     public async Task RenderingMeshAsync()
     {
-        if (chunkData.Voxels == null)
+
+        if (chunkData.OctoTreeLinks == null || chunkData.OctoTreeLinks.Count == 0)
         {
             return;
         }
@@ -118,7 +94,7 @@ public class ChunkRendererAsync : MonoBehaviour
         var uvs = new List<Vector2>();
         int activeVoxels = 0;
 
-        if (chunkData.Voxels == null)
+        if (chunkData.Root == null)
         {
             return new ChunkMeshData();
         }
@@ -128,12 +104,12 @@ public class ChunkRendererAsync : MonoBehaviour
         {
             if (leaf.blockType == BlockType.Air) continue;
 
-            activeVoxels++;
+            activeVoxels += leaf.Size * leaf.Size * leaf.Size;
 
             if (leaf.Position.x + leaf.Size < ChunkData.ChunkSize)
             {
-                var FindLeafsRight = leaf.FindLeafsRight(chunkData.OctoTreeLinks, chunkData.ChunkPosition);
-                if (FindLeafsRight.Length > 0) { GenerateSideRight(FindLeafsRight, leaf, verts, tris, uvs, uv3s); }
+                var FindLeafs = leaf.FindLeafs(chunkData.OctoTreeLinks, chunkData.ChunkPosition, Vector3Int.right);
+                if (FindLeafs.Length > 0) { GenerateSideRight(FindLeafs, leaf, verts, tris, uvs, uv3s); }
             }
             else
             {
@@ -141,15 +117,15 @@ public class ChunkRendererAsync : MonoBehaviour
                 var dataNeighbor = neighborChunkDatas[positionNeaborn.x, positionNeaborn.y, positionNeaborn.z];
                 if (dataNeighbor != null)
                 {
-                    var FindLeafsRight = leaf.FindLeafsRight(dataNeighbor.OctoTreeLinks, dataNeighbor.ChunkPosition);
-                    if (FindLeafsRight.Length > 0) { GenerateSideRight(FindLeafsRight, leaf, verts, tris, uvs, uv3s); }
+                    var FindLeafs = leaf.FindLeafs(dataNeighbor.OctoTreeLinks, dataNeighbor.ChunkPosition, Vector3Int.right);
+                    if (FindLeafs.Length > 0) { GenerateSideRight(FindLeafs, leaf, verts, tris, uvs, uv3s); }
                 }
             }
 
             if (leaf.Position.x > 0)
             {
-                var FindLeafsLeft = leaf.FindLeafsLeft(chunkData.OctoTreeLinks, chunkData.ChunkPosition);
-                if (FindLeafsLeft.Length > 0) { GenerateSideLeft(FindLeafsLeft, leaf, verts, tris, uvs, uv3s); }
+                var FindLeafs = leaf.FindLeafs(chunkData.OctoTreeLinks, chunkData.ChunkPosition, Vector3Int.left);
+                if (FindLeafs.Length > 0) { GenerateSideLeft(FindLeafs, leaf, verts, tris, uvs, uv3s); }
             }
             else
             {
@@ -157,15 +133,15 @@ public class ChunkRendererAsync : MonoBehaviour
                 var dataNeighbor = neighborChunkDatas[positionNeaborn.x, positionNeaborn.y, positionNeaborn.z];
                 if (dataNeighbor != null)
                 {
-                    var FindLeafsLeft = leaf.FindLeafsLeft(dataNeighbor.OctoTreeLinks, dataNeighbor.ChunkPosition);
-                    if (FindLeafsLeft.Length > 0) { GenerateSideLeft(FindLeafsLeft, leaf, verts, tris, uvs, uv3s); }
+                    var FindLeafs = leaf.FindLeafs(dataNeighbor.OctoTreeLinks, dataNeighbor.ChunkPosition, Vector3Int.left);
+                    if (FindLeafs.Length > 0) { GenerateSideLeft(FindLeafs, leaf, verts, tris, uvs, uv3s); }
                 }
             }
 
             if (leaf.Position.y + leaf.Size < ChunkData.ChunkSize)
             {
-                var FindLeafsUp = leaf.FindLeafsUp(chunkData.OctoTreeLinks, chunkData.ChunkPosition);
-                if (FindLeafsUp.Length > 0) { GenerateSideUp(FindLeafsUp, leaf, verts, tris, uvs, uv3s); }
+                var FindLeafs = leaf.FindLeafs(chunkData.OctoTreeLinks, chunkData.ChunkPosition, Vector3Int.up);
+                if (FindLeafs.Length > 0) { GenerateSideUp(FindLeafs, leaf, verts, tris, uvs, uv3s); }
             }
             else
             {
@@ -174,15 +150,15 @@ public class ChunkRendererAsync : MonoBehaviour
 
                 if (dataNeighbor != null)
                 {
-                    var FindLeafsUp = leaf.FindLeafsUp(dataNeighbor.OctoTreeLinks, dataNeighbor.ChunkPosition);
-                    if (FindLeafsUp.Length > 0) { GenerateSideUp(FindLeafsUp, leaf, verts, tris, uvs, uv3s); }
+                    var FindLeafs = leaf.FindLeafs(dataNeighbor.OctoTreeLinks, dataNeighbor.ChunkPosition, Vector3Int.up);
+                    if (FindLeafs.Length > 0) { GenerateSideUp(FindLeafs, leaf, verts, tris, uvs, uv3s); }
                 }
             }
 
             if (leaf.Position.y > 0)
             {
-                var FindLeafsDown = leaf.FindLeafsDown(chunkData.OctoTreeLinks, chunkData.ChunkPosition);
-                if (FindLeafsDown.Length > 0) { GenerateSideDown(FindLeafsDown, leaf, verts, tris, uvs, uv3s); }
+                var FindLeafs = leaf.FindLeafs(chunkData.OctoTreeLinks, chunkData.ChunkPosition, Vector3Int.down);
+                if (FindLeafs.Length > 0) { GenerateSideDown(FindLeafs, leaf, verts, tris, uvs, uv3s); }
             }
             else
             {
@@ -190,15 +166,15 @@ public class ChunkRendererAsync : MonoBehaviour
                 var dataNeighbor = neighborChunkDatas[positionNeaborn.x, positionNeaborn.y, positionNeaborn.z];
                 if (dataNeighbor != null)
                 {
-                    var FindLeafsDown = leaf.FindLeafsDown(dataNeighbor.OctoTreeLinks, dataNeighbor.ChunkPosition);
-                    if (FindLeafsDown.Length > 0) { GenerateSideDown(FindLeafsDown, leaf, verts, tris, uvs, uv3s); }
+                    var FindLeafs = leaf.FindLeafs(dataNeighbor.OctoTreeLinks, dataNeighbor.ChunkPosition, Vector3Int.down);
+                    if (FindLeafs.Length > 0) { GenerateSideDown(FindLeafs, leaf, verts, tris, uvs, uv3s); }
                 }
             }
 
             if (leaf.Position.z + leaf.Size < ChunkData.ChunkSize)
             {
-                var FindLeafsForward = leaf.FindLeafsForward(chunkData.OctoTreeLinks, chunkData.ChunkPosition);
-                if (FindLeafsForward.Length > 0) { GenerateSideForward(FindLeafsForward, leaf, verts, tris, uvs, uv3s); }
+                var FindLeafs = leaf.FindLeafs(chunkData.OctoTreeLinks, chunkData.ChunkPosition, Vector3Int.forward);
+                if (FindLeafs.Length > 0) { GenerateSideForward(FindLeafs, leaf, verts, tris, uvs, uv3s); }
             }
             else
             {
@@ -206,15 +182,15 @@ public class ChunkRendererAsync : MonoBehaviour
                 var dataNeighbor = neighborChunkDatas[positionNeaborn.x, positionNeaborn.y, positionNeaborn.z];
                 if (dataNeighbor != null)
                 {
-                    var FindLeafsForward = leaf.FindLeafsForward(dataNeighbor.OctoTreeLinks, dataNeighbor.ChunkPosition);
-                    if (FindLeafsForward.Length > 0) { GenerateSideForward(FindLeafsForward, leaf, verts, tris, uvs, uv3s); }
+                    var FindLeafs = leaf.FindLeafs(dataNeighbor.OctoTreeLinks, dataNeighbor.ChunkPosition, Vector3Int.forward);
+                    if (FindLeafs.Length > 0) { GenerateSideForward(FindLeafs, leaf, verts, tris, uvs, uv3s); }
                 }
             }
 
             if (leaf.Position.z > 0)
             {
-                var FindLeafsBack = leaf.FindLeafsBack(chunkData.OctoTreeLinks, chunkData.ChunkPosition);
-                if (FindLeafsBack.Length > 0) { GenerateSideBack(FindLeafsBack, leaf, verts, tris, uvs, uv3s); }
+                var FindLeafs = leaf.FindLeafs(chunkData.OctoTreeLinks, chunkData.ChunkPosition, Vector3Int.back);
+                if (FindLeafs.Length > 0) { GenerateSideBack(FindLeafs, leaf, verts, tris, uvs, uv3s); }
             }
             else
             {
@@ -222,8 +198,8 @@ public class ChunkRendererAsync : MonoBehaviour
                 var dataNeighbor = neighborChunkDatas[positionNeaborn.x, positionNeaborn.y, positionNeaborn.z];
                 if (dataNeighbor != null)
                 {
-                    var FindLeafsBack = leaf.FindLeafsBack(dataNeighbor.OctoTreeLinks, dataNeighbor.ChunkPosition);
-                    if (FindLeafsBack.Length > 0) { GenerateSideBack(FindLeafsBack, leaf, verts, tris, uvs, uv3s); }
+                    var FindLeafs = leaf.FindLeafs(dataNeighbor.OctoTreeLinks, dataNeighbor.ChunkPosition, Vector3Int.back);
+                    if (FindLeafs.Length > 0) { GenerateSideBack(FindLeafs, leaf, verts, tris, uvs, uv3s); }
                 }
             }
         }
@@ -249,7 +225,7 @@ public class ChunkRendererAsync : MonoBehaviour
     }
     private void ApplyMeshData(ChunkMeshData data)
     {
-        if (chunkData.Voxels == null)
+        if (chunkData.OctoTreeLinks == null || chunkData.OctoTreeLinks.Count == 0)
         {
             DisableChunk();
             return;
@@ -288,138 +264,282 @@ public class ChunkRendererAsync : MonoBehaviour
 
     public async Task DeleteBlocksAsync(Vector3 worldHitPoint, float worldRadius)
     {
-        if (chunkData.Voxels == null)
-        {
-            return;
-        }
-        Vector3 localPoint = transform.InverseTransformPoint(worldHitPoint);
+        if (chunkData.Root == null) return;
+        if (chunkData.ActiveVoxelCount <= 0) return;
+
         await _semaphore.WaitAsync();
         try
         {
-            BlockType[,,] returnVoxel = await Task.Run(() =>
-        {
-            BlockType[,,] returnVoxel = new BlockType[ChunkData.ChunkSize, ChunkData.ChunkSize, ChunkData.ChunkSize];
-
-
-            Vector3Int centerVoxelIndex = Vector3Int.FloorToInt(localPoint / ChunkData.VoxelScale);
-            int radius = Mathf.CeilToInt(worldRadius / ChunkData.VoxelScale);
-
-            float sqrRadius = radius * radius;
-
-
-            int minX = Mathf.Max(0, centerVoxelIndex.x - radius);
-            int maxX = Mathf.Min(ChunkData.ChunkSize - 1, centerVoxelIndex.x + radius);
-
-            int minY = Mathf.Max(0, centerVoxelIndex.y - radius);
-            int maxY = Mathf.Min(ChunkData.ChunkSize - 1, centerVoxelIndex.y + radius);
-
-            int minZ = Mathf.Max(0, centerVoxelIndex.z - radius);
-            int maxZ = Mathf.Min(ChunkData.ChunkSize - 1, centerVoxelIndex.z + radius);
-
-            int deleted = 0;
-            for (int x = minX; x <= maxX; x++)
+            await Task.Run(() =>
             {
-                for (int y = minY; y <= maxY; y++)
+                float sqrRadius = worldRadius * worldRadius;
+
+                Vector3 chunkWorldPos = (Vector3)chunkData.ChunkPosition
+                    * ChunkData.ChunkSize * ChunkData.VoxelScale;
+                chunkData.ActiveVoxelCount = ChunkData.ChunkSize * ChunkData.ChunkSize * ChunkData.ChunkSize;
+                int deleted = 0;
+                Queue<OctreeNode> queue = new Queue<OctreeNode>();
+
+                queue.Enqueue(chunkData.Root);
+                chunkData.OctoTreeLinks.Clear();
+                while (queue.Count > 0)
                 {
-                    for (int z = minZ; z <= maxZ; z++)
+                    var node = queue.Dequeue();
+
+
+                    if (node.blockType == BlockType.Air && node.IsLeaf)
                     {
-                        if (x < 0 || x >= ChunkData.ChunkSize ||
-                            y < 0 || y >= ChunkData.ChunkSize ||
-                            z < 0 || z >= ChunkData.ChunkSize)
+                        chunkData.OctoTreeLinks.Add(new NodeKey(node), node);
+                        continue;
+                    }   
+
+                    Vector3 centerLocal = (Vector3)node.Position + Vector3.one * (node.Size * 0.5f);
+                    Vector3 centerWorld = chunkWorldPos + centerLocal * ChunkData.VoxelScale;
+
+                    float h = node.Size * 0.5f * ChunkData.VoxelScale;
+
+                    float dx = worldHitPoint.x - centerWorld.x;
+                    float dy = worldHitPoint.y - centerWorld.y;
+                    float dz = worldHitPoint.z - centerWorld.z;
+
+                    float ax = Mathf.Abs(dx);
+                    float ay = Mathf.Abs(dy);
+                    float az = Mathf.Abs(dz);
+
+                    float nx = Mathf.Max(0, ax - h);
+                    float ny = Mathf.Max(0, ay - h);
+                    float nz = Mathf.Max(0, az - h);
+                    float minDist2 = nx * nx + ny * ny + nz * nz;
+
+                    float fx = ax + h;
+                    float fy = ay + h;
+                    float fz = az + h;
+                    float maxDist2 = fx * fx + fy * fy + fz * fz;
+
+                    if (minDist2 > sqrRadius) {
+                        if(node.IsLeaf)
                         {
-                            continue;
+                            chunkData.OctoTreeLinks.Add(new NodeKey(node), node);
                         }
-
-                        int dx = x - centerVoxelIndex.x;
-                        int dy = y - centerVoxelIndex.y;
-                        int dz = z - centerVoxelIndex.z;
-
-                        if (dx * dx + dy * dy + dz * dz <= sqrRadius)
+                        else
                         {
-                            if (chunkData.Voxels[x, y, z] != BlockType.Air)
+                            Queue<OctreeNode> queueLokal = new Queue<OctreeNode>();
+                            queueLokal.Enqueue(node);
+                            while (queueLokal.Count > 0)
                             {
-                                returnVoxel[x, y, z] = chunkData.Voxels[x, y, z];
-                                chunkData.Voxels[x, y, z] = BlockType.Air;
-                                deleted++;
+                                OctreeNode lokalnode = queueLokal.Dequeue();
+                                if (lokalnode.IsLeaf)
+                                {
+                                    chunkData.OctoTreeLinks.Add(new NodeKey(lokalnode), lokalnode);
+                                    continue;
+                                }
+
+                                foreach (OctreeNode child in lokalnode.Child)
+                                {
+                                    queueLokal.Enqueue(child);
+                                }
 
                             }
-
                         }
 
+                        continue;
+                    }
+                    
+
+                    if (maxDist2 <= sqrRadius)
+                    {
+                        node.blockType = BlockType.Air;
+                        node.Child = null;
+                        node.IsLeaf = true;
+                        chunkData.OctoTreeLinks.Add(new NodeKey(node), node);
+                        deleted += node.Size * node.Size * node.Size;
+                        continue;
+                    }
+
+                    if (node.Size == 1)
+                    {
+                        if (dx * dx + dy * dy + dz * dz <= sqrRadius)
+                        {
+                            chunkData.OctoTreeLinks.Add(new NodeKey(node), node);
+                            node.Child = null;
+                            node.IsLeaf = true;
+                            node.blockType = BlockType.Air;
+                            deleted += 1;
+                        }
+                        else
+                        {
+                            node.Child = null;
+                            node.IsLeaf = true;
+                            chunkData.OctoTreeLinks.Add(new NodeKey(node), node);
+                        }
+                        continue;
+                    }
+
+                    OctreeNode[] childs;
+                    if (node.IsLeaf)
+                    {
+                        childs = node.CrashNodeInChildren();
+                    }
+                    else
+                    {
+                        childs = node.Child;
+                    }
+
+                    foreach (OctreeNode child in childs)
+                    {
+                        queue.Enqueue(child);
                     }
                 }
-            }
-            chunkData.ActiveVoxelCount -= deleted;
-            return returnVoxel;
-        });
-            return;
+
+                chunkData.ActiveVoxelCount -= deleted;
+            });
         }
         finally
         {
             _semaphore.Release();
         }
     }
-    public async void DeleteBlocksAsyncRandom(Vector3 worldHitPoint, float worldRadius, int min, int max)
+    public async Task BuildBlocksAsync(Vector3 worldHitPoint, float worldRadius, BlockType blockType)
     {
-        if (chunkData.Voxels == null)
+        if (chunkData.Root == null)
         {
-            return;
+            chunkData.Root =  new OctreeNode(ChunkData.ChunkSize, Vector3Int.zero, blockType, chunkData.ChunkPosition);
         }
-        Dictionary<Vector3, BlockType> returnVoxel = new Dictionary<Vector3, BlockType>();
-        Vector3 localPoint = transform.InverseTransformPoint(worldHitPoint);
-        Vector3Int chunkSize = new Vector3Int(ChunkData.ChunkSize, ChunkData.ChunkSize, ChunkData.ChunkSize);
-        System.Random random = new System.Random();
-        await Task.Run(() =>
+
+        await _semaphore.WaitAsync();
+        try
         {
-            Vector3Int centerVoxelIndex = Vector3Int.CeilToInt(localPoint / ChunkData.VoxelScale);
-            int radius = (int)(worldRadius / ChunkData.VoxelScale);
-
-            List<Vector3> deletedVoxelWorldPositions = new List<Vector3>();
-            float sqrRadius = radius * radius;
-
-            int min = Mathf.Max(0, centerVoxelIndex.x - radius);
-            int max = Mathf.Min(ChunkData.ChunkSize - 1, centerVoxelIndex.x + radius);
-
-
-
-            for (int x = max; x <= max; x++)
+            await Task.Run(() =>
             {
-                for (int y = max; y <= max; y++)
+                float sqrRadius = worldRadius * worldRadius;
+
+                Vector3 chunkWorldPos = (Vector3)chunkData.ChunkPosition
+                    * ChunkData.ChunkSize * ChunkData.VoxelScale;
+                chunkData.ActiveVoxelCount = 0;
+                int AddBlockCount = 0;
+                Queue<OctreeNode> queue = new Queue<OctreeNode>();
+
+                queue.Enqueue(chunkData.Root);
+                chunkData.OctoTreeLinks.Clear();
+                while (queue.Count > 0)
                 {
-                    for (int z = max; z <= max; z++)
+                    var node = queue.Dequeue();
+
+
+                    if (node.blockType != BlockType.Air && node.IsLeaf)
                     {
-                        if (x < 0 || x >= ChunkData.ChunkSize ||
-                            y < 0 || y >= ChunkData.ChunkSize ||
-                            z < 0 || z >= ChunkData.ChunkSize)
+                        chunkData.OctoTreeLinks.Add(new NodeKey(node), node);
+                        continue;
+                    }
+
+                    Vector3 centerLocal = (Vector3)node.Position + Vector3.one * (node.Size * 0.5f);
+                    Vector3 centerWorld = chunkWorldPos + centerLocal * ChunkData.VoxelScale;
+
+                    float h = node.Size * 0.5f * ChunkData.VoxelScale;
+
+                    float dx = worldHitPoint.x - centerWorld.x;
+                    float dy = worldHitPoint.y - centerWorld.y;
+                    float dz = worldHitPoint.z - centerWorld.z;
+
+                    float ax = Mathf.Abs(dx);
+                    float ay = Mathf.Abs(dy);
+                    float az = Mathf.Abs(dz);
+
+                    float nx = Mathf.Max(0, ax - h);
+                    float ny = Mathf.Max(0, ay - h);
+                    float nz = Mathf.Max(0, az - h);
+                    float minDist2 = nx * nx + ny * ny + nz * nz;
+
+                    float fx = ax + h;
+                    float fy = ay + h;
+                    float fz = az + h;
+                    float maxDist2 = fx * fx + fy * fy + fz * fz;
+
+                    if (minDist2 > sqrRadius)
+                    {
+                        if (node.IsLeaf)
                         {
-                            continue;
+                            chunkData.OctoTreeLinks.Add(new NodeKey(node), node);
                         }
-
-                        int dx = x - centerVoxelIndex.x + random.Next(min, max);
-                        int dy = y - centerVoxelIndex.y + random.Next(min, max);
-                        int dz = z - centerVoxelIndex.z + random.Next(min, max);
-
-                        if (dx * dx + dy * dy + dz * dz <= sqrRadius)
+                        else
                         {
-                            if (chunkData.Voxels[x, y, z] != BlockType.Air)
+                            Queue<OctreeNode> queueLokal = new Queue<OctreeNode>();
+                            queueLokal.Enqueue(node);
+                            while (queueLokal.Count > 0)
                             {
-                                Vector3 voxelPosition = localPoint + new Vector3(x, y, z) * ChunkData.VoxelScale;
-                                returnVoxel[voxelPosition] = chunkData.Voxels[x, y, z];
-                                chunkData.Voxels[x, y, z] = BlockType.Air;
-                                chunkData.ActiveVoxelCount -= 1;
-                                //deletedVoxelWorldPositions.Add(ConvertIndexToWorldCoordinat(new Vector3(x, y, z)));
+                                OctreeNode lokalnode = queueLokal.Dequeue();
+                                if (lokalnode.IsLeaf)
+                                {
+                                    chunkData.OctoTreeLinks.Add(new NodeKey(lokalnode), lokalnode);
+                                    continue;
+                                }
+
+                                foreach (OctreeNode child in lokalnode.Child)
+                                {
+                                    queueLokal.Enqueue(child);
+                                }
 
                             }
-
                         }
 
+                        continue;
+                    }
+
+
+                    if (maxDist2 <= sqrRadius)
+                    {
+                        node.blockType = blockType;
+                        node.Child = null;
+                        node.IsLeaf = true;
+                        chunkData.OctoTreeLinks.Add(new NodeKey(node), node);
+                        AddBlockCount += node.Size * node.Size * node.Size;
+                        continue;
+                    }
+
+                    if (node.Size == 1)
+                    {
+                        if (dx * dx + dy * dy + dz * dz <= sqrRadius)
+                        {
+                            chunkData.OctoTreeLinks.Add(new NodeKey(node), node);
+                            node.Child = null;
+                            node.IsLeaf = true;
+                            node.blockType = blockType;
+                            AddBlockCount += 1;
+                        }
+                        else
+                        {
+                            node.Child = null;
+                            node.IsLeaf = true;
+                            chunkData.OctoTreeLinks.Add(new NodeKey(node), node);
+                        }
+                        continue;
+                    }
+
+                    OctreeNode[] childs;
+                    if (node.IsLeaf)
+                    {
+                        childs = node.CrashNodeInChildren();
+                    }
+                    else
+                    {
+                        childs = node.Child;
+                    }
+
+                    foreach (OctreeNode child in childs)
+                    {
+                        queue.Enqueue(child);
                     }
                 }
-            }
 
-        });
+                chunkData.ActiveVoxelCount += AddBlockCount;
+            });
+        }
+        finally
+        {
+            _semaphore.Release();
+        }
     }
-    public async Task BuildBlocksAsync(Vector3 worldHitPoint, float worldRadius)
+    /*public async Task BuildBlocksAsync(Vector3 worldHitPoint, float worldRadius)
     {
         if (chunkData.Voxels == null)
         {
@@ -449,7 +569,7 @@ public class ChunkRendererAsync : MonoBehaviour
                 int minZ = Mathf.Max(0, centerVoxelIndex.z - radius);
                 int maxZ = Mathf.Min(ChunkData.ChunkSize - 1, centerVoxelIndex.z + radius);
 
-                int deleted = 0;
+                int AddBloksCount = 0;
                 for (int x = minX; x <= maxX; x++)
                 {
                     for (int y = minY; y <= maxY; y++)
@@ -481,7 +601,7 @@ public class ChunkRendererAsync : MonoBehaviour
                         }
                     }
                 }
-                chunkData.ActiveVoxelCount -= deleted;
+                chunkData.ActiveVoxelCount -= AddBloksCount;
                 return returnVoxel;
             });
             return;
@@ -490,7 +610,7 @@ public class ChunkRendererAsync : MonoBehaviour
         {
             _semaphore.Release();
         }
-    }
+    }*/
 
 
     private void GenerateSideRight(OctreeNode[] octreeNodes, OctreeNode target, List<Vector3> verts, List<int> tris, List<Vector2> uvs, List<Vector3> uv3s)
@@ -499,7 +619,7 @@ public class ChunkRendererAsync : MonoBehaviour
 
         foreach (OctreeNode node in octreeNodes)
         {
-            if (node.blockType == BlockType.Air || node.blockType == null)
+            if (node.blockType == BlockType.Air )
             {
                 if (node.Size < target.Size)
                 {
@@ -526,7 +646,7 @@ public class ChunkRendererAsync : MonoBehaviour
 
         foreach (OctreeNode node in octreeNodes)
         {
-            if (node.blockType == BlockType.Air || node.blockType == null)
+            if (node.blockType == BlockType.Air )
             {
                 if (node.Size < target.Size)
                 {
@@ -553,7 +673,7 @@ public class ChunkRendererAsync : MonoBehaviour
 
         foreach (OctreeNode node in octreeNodes)
         {
-             if (node.blockType == BlockType.Air || node.blockType == null)
+             if (node.blockType == BlockType.Air )
             {
                 if (node.Size < target.Size)
                 {
@@ -579,7 +699,7 @@ public class ChunkRendererAsync : MonoBehaviour
 
         foreach (OctreeNode node in octreeNodes)
         {
-            if (node.blockType == BlockType.Air || node.blockType == null)
+            if (node.blockType == BlockType.Air )
             {
                 if (node.Size < target.Size)
                 {
@@ -605,7 +725,7 @@ public class ChunkRendererAsync : MonoBehaviour
 
         foreach (OctreeNode node in octreeNodes)
         {
-            if (node.blockType == BlockType.Air || node.blockType == null)
+            if (node.blockType == BlockType.Air )
             {
                 if (node.Size < target.Size)
                 {
@@ -630,7 +750,7 @@ public class ChunkRendererAsync : MonoBehaviour
 
         foreach (OctreeNode node in octreeNodes)
         {
-            if (node.blockType == BlockType.Air || node.blockType == null)
+            if (node.blockType == BlockType.Air )
             {
                 if (node.Size < target.Size)
                 {
@@ -650,6 +770,32 @@ public class ChunkRendererAsync : MonoBehaviour
             }
         }
     }
+
+/*    private void GenerateSide(OctreeNode[] octreeNodes, OctreeNode target, List<Vector3> verts, List<int> tris, List<Vector2> uvs, List<Vector3> uv3s, Vector3Int axis)
+    {
+
+        foreach (OctreeNode node in octreeNodes)
+        {
+            if (node.blockType == BlockType.Air )
+            {
+                if (node.Size < target.Size)
+                {
+                    verts.Add((new Vector3(0, 0, 1) * node.Size + GetItogPositionBig(node, target)) * ChunkData.VoxelScale);
+                    verts.Add((new Vector3(0, 1, 1) * node.Size + GetItogPositionBig(node, target)) * ChunkData.VoxelScale);
+                    verts.Add((new Vector3(1, 0, 1) * node.Size + GetItogPositionBig(node, target)) * ChunkData.VoxelScale);
+                    verts.Add((new Vector3(1, 1, 1) * node.Size + GetItogPositionBig(node, target)) * ChunkData.VoxelScale);
+                }
+                else
+                {
+                    verts.Add((new Vector3(0, 0, 0) * target.Size + GetItogPositionSmall(node, target, Vector3Int.zero)) * ChunkData.VoxelScale);
+                    verts.Add((new Vector3(0, 1, 0) * target.Size + GetItogPositionSmall(node, target, Vector3Int.zero)) * ChunkData.VoxelScale);
+                    verts.Add((new Vector3(1, 0, 0) * target.Size + GetItogPositionSmall(node, target, Vector3Int.zero)) * ChunkData.VoxelScale);
+                    verts.Add((new Vector3(1, 1, 0) * target.Size + GetItogPositionSmall(node, target, Vector3Int.zero)) * ChunkData.VoxelScale);
+                }
+                AddQuadTriangles(verts, tris, uvs);
+            }
+        }
+    }*/
     private Vector3Int GetItogPositionBig(OctreeNode node, OctreeNode target)
     {
 
@@ -680,11 +826,10 @@ public class ChunkRendererAsync : MonoBehaviour
     }
     public bool Drawing = true;
     public int MaxDepth = 5;
-    
-    
-    private void OnDrawGizmos()
+
+
+    private void OnDrawGizmosSelected()
     {
-        if (chunkData.ChunkPosition != Vector3Int.zero) return;
         if (chunkData?.OctoTreeLinks == null) return;
         DrawLeaves(chunkData.OctoTreeLinks.Values);
     }
@@ -697,7 +842,7 @@ public class ChunkRendererAsync : MonoBehaviour
 
             Gizmos.color = GetColorFor(leaf.blockType);
 
-            Vector3 center = (Vector3)leaf.Position + Vector3.one * (leaf.Size / 2f);
+            Vector3 center = (Vector3)leaf.Position + Vector3.one * (leaf.Size / 2f) + chunkData.ChunkPosition*ChunkData.ChunkSize;
             Gizmos.DrawWireCube(center * ChunkData.VoxelScale, Vector3.one * leaf.Size * ChunkData.VoxelScale);
         }
     }

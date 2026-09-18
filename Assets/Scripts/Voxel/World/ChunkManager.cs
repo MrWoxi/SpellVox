@@ -81,7 +81,7 @@ public class ChunkManager : MonoBehaviour
         await Task.WhenAll(renderTasks);
     }
 
-    public async Task BuildBlocksInChunks(float worldRadius, Vector3 worldHitPoint)
+    public async Task BuildBlocksInChunks(float worldRadius, Vector3 worldHitPoint, BlockType blockType)
     {
         Vector3Int centerChunk = Vector3Int.FloorToInt(worldHitPoint / (ChunkData.ChunkSize * ChunkData.VoxelScale));
         int chunkRadius = Mathf.CeilToInt(worldRadius / (ChunkData.ChunkSize * ChunkData.VoxelScale));
@@ -97,7 +97,7 @@ public class ChunkManager : MonoBehaviour
 
                     if (ChunkGameObjects.TryGetValue(chunkCoordinate, out GameObject chunk))
                     {
-                        buildTasks.Add(chunk.GetComponent<ChunkRendererAsync>().BuildBlocksAsync(worldHitPoint, worldRadius));
+                        buildTasks.Add(chunk.GetComponent<ChunkRendererAsync>().BuildBlocksAsync(worldHitPoint, worldRadius, blockType));
                     }
                 }
             }
