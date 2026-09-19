@@ -124,18 +124,16 @@ public class ChunkRendererAsync : MonoBehaviour
         {
             return new ChunkMeshData();
         }
-        int index;
+        int index = -1;
         for (int z = 0; z < ChunkData.ChunkSize; z++)
         {
             for (int y = 0; y < ChunkData.ChunkSize; y++)
             {
                 for (int x = 0; x < ChunkData.ChunkSize; x++)
                 {
-
-
-                    index = x + y * ChunkData.ChunkSize + z * ChunkData.ChunkSize * ChunkData.ChunkSize;
-
+                    index++;
                     if (chunkData.Blocks[index] == BlockType.Air) { continue; }
+
                     Vector3Int position = new Vector3Int(x, y, z);
                     if (GetBlocksAtPosition(position + Right) == BlockType.Air) GenerateSideX_Right(position, verts, tris, uvs, uv3s, chunkData.Blocks[index]);
                     if (GetBlocksAtPosition(position + Left) == BlockType.Air) GenerateSideX_Left(position, verts, tris, uvs, uv3s, chunkData.Blocks[index]);

@@ -322,6 +322,22 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
+    - target: {fileID: 299360310651370329, guid: 756e423245b1b0049b4c8168e6d05359, type: 3}
+      propertyPath: Octaves.Array.size
+      value: 3
+      objectReference: {fileID: 0}
+    - target: {fileID: 299360310651370329, guid: 756e423245b1b0049b4c8168e6d05359, type: 3}
+      propertyPath: Octaves.Array.data[2].Amplitude
+      value: 100
+      objectReference: {fileID: 0}
+    - target: {fileID: 299360310651370329, guid: 756e423245b1b0049b4c8168e6d05359, type: 3}
+      propertyPath: Octaves.Array.data[2].Frequency
+      value: 0.004
+      objectReference: {fileID: 0}
+    - target: {fileID: 299360310651370329, guid: 756e423245b1b0049b4c8168e6d05359, type: 3}
+      propertyPath: Octaves.Array.data[2].NoiseType
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 2992873168171678172, guid: 756e423245b1b0049b4c8168e6d05359, type: 3}
       propertyPath: player
       value: 
@@ -332,7 +348,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 2992873168171678172, guid: 756e423245b1b0049b4c8168e6d05359, type: 3}
       propertyPath: ChunkViewRadiusXZ
-      value: 16
+      value: 8
       objectReference: {fileID: 0}
     - target: {fileID: 4423741667169163574, guid: 756e423245b1b0049b4c8168e6d05359, type: 3}
       propertyPath: m_LocalPosition.x

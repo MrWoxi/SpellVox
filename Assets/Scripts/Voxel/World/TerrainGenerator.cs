@@ -43,12 +43,12 @@ public class TerrainGenerator : MonoBehaviour
     public ChunkData GenerateChunkData(Vector3Int chunkPosition)
     {
 
-        if (chunkPosition.y * ChunkData.ChunkSize > SumAmplitude / 2)
+        if (chunkPosition.y * ChunkData.ChunkSize > (SumAmplitude + 1))
         {
             return new ChunkData(null, chunkPosition);
         }
 
-        if (chunkPosition.y * ChunkData.ChunkSize < SumAmplitude / 2 * -1)
+        if (chunkPosition.y * ChunkData.ChunkSize < (SumAmplitude + 1) * -1)
         {
             var solidVoxels = new BlockType[ChunkData.CountBloks];
             Array.Copy(solidChunkVoxelData, solidVoxels, solidChunkVoxelData.Length);
