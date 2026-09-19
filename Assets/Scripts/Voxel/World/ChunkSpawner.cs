@@ -13,7 +13,7 @@ public class ChunkSpawner : MonoBehaviour
 
     Vector3Int previousPlayerChunkPosition;
 
-    float chunkWorldSize = ChunkData.ChunkSize * ChunkData.VoxelScale;
+    float chunkWorldSize = ChunkData.ChunkSize;
 
     private void Awake()
     {
@@ -26,7 +26,7 @@ public class ChunkSpawner : MonoBehaviour
         if (player == null) return;
 
         Vector3 playerPosition = player.transform.position;
-        Vector3Int playerChunkPosition = Vector3Int.CeilToInt(playerPosition / chunkWorldSize);
+        Vector3Int playerChunkPosition = Vector3Int.FloorToInt(playerPosition / chunkWorldSize);
         if (previousPlayerChunkPosition == playerChunkPosition) return;
 
         previousPlayerChunkPosition = playerChunkPosition;
@@ -67,14 +67,11 @@ public class ChunkSpawner : MonoBehaviour
 
                     if (worldChunks.ChunkGameObjects.TryGetValue(chunkPosition, out GameObject existingChunk)) continue;
 
-                    ChunkData chunkData = new ChunkData();
-
-                    chunkData.Voxels = terrainGenerator.GenerateChunkData(chunkPosition);
-                    chunkData.ChunkPosition = chunkPosition;
+                    ChunkData chunkData = terrainGenerator.GenerateChunkData(chunkPosition);
 
                     GameObject newChunk = Instantiate(
                         worldChunks.ChunkPrefab,
-                        new Vector3(x * chunkWorldSize, y * chunkWorldSize, z * chunkWorldSize),
+                        chunkData.ChunkPosition * ChunkData.ChunkSize,
                         Quaternion.identity,
                         gameObject.transform);
 

@@ -7,5 +7,5 @@ public struct ChunkMeshData
     public Vector2[] UVs;
     public Vector3[] UV3s;
 
-    public int ActiveVoxelCount;
+    public int ActiveBlockCount;
 }

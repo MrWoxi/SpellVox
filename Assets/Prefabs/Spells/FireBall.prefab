@@ -160,7 +160,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FireBallData
   Speed: 60
-  Radius: 30
+  Radius: 2
   Force: 6000
 --- !u!114 &6953524480612732553
 MonoBehaviour:
@@ -301,6 +301,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ExplosionDestroyed
   data: {fileID: 0}
+  MainChunkManager: {fileID: 0}
 --- !u!1001 &4986461018821151568
 PrefabInstance:
   m_ObjectHideFlags: 0

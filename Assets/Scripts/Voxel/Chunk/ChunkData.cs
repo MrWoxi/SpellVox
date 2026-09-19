@@ -3,22 +3,20 @@
 public class ChunkData
 {
     public const int ChunkSize = 32;
-    public const float VoxelScale = 1f;
+    public const int CountBloks = ChunkSize * ChunkSize * ChunkSize;
 
-    public static readonly Vector3 ChunkSizeVector = new Vector3(
-        ChunkSize * VoxelScale,
-        ChunkSize * VoxelScale,
-        ChunkSize * VoxelScale);
+    public static readonly Vector3 ChunkSizeVector = Vector3.one * ChunkSize;
 
     public Vector3Int ChunkPosition;
-    public int ActiveVoxelCount = 0;
-    public BlockType[,,] Voxels = null;
+    public int ActiveBlockCount = 0;
+    public BlockType[] Blocks = null;
+
 
     public ChunkData() { }
 
-    public ChunkData(BlockType[,,] voxels, Vector3Int chunkPosition)
+    public ChunkData(BlockType[] _Blocks, Vector3Int _ChunkPosition)
     {
-        Voxels = voxels;
-        ChunkPosition = chunkPosition;
+        Blocks = _Blocks;
+        ChunkPosition = _ChunkPosition;
     }
 }

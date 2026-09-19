@@ -5,30 +5,6 @@ using UnityEngine;
 
 public class ChunkManager : MonoBehaviour
 {
-    public static List<TKey> GetRandomItems<TKey, TValue>(
-     IDictionary<TKey, TValue> dict, int count)
-    {
-        var rnd = new System.Random();
-        var result = new List<TKey>(count);
-        int i = 0;
-
-        foreach (var item in dict.Keys)
-        {
-            if (i < count)
-            {
-                result.Add(item);
-            }
-            else
-            {
-                int j = rnd.Next(i + 1);
-                if (j < count)
-                    result[j] = item;
-            }
-            i++;
-        }
-
-        return result;
-    }
 
     [NonSerialized] public Dictionary<Vector3Int, ChunkData> ChunkDatas = new Dictionary<Vector3Int, ChunkData>();
 
@@ -40,8 +16,8 @@ public class ChunkManager : MonoBehaviour
 
     public async Task DestroyBlocksInChunks(float worldRadius, Vector3 worldHitPoint)
     {
-        Vector3Int centerChunk = Vector3Int.FloorToInt(worldHitPoint / (ChunkData.ChunkSize * ChunkData.VoxelScale));
-        int chunkRadius = Mathf.CeilToInt(worldRadius / (ChunkData.ChunkSize * ChunkData.VoxelScale));
+        Vector3Int centerChunk = Vector3Int.FloorToInt(worldHitPoint / ChunkData.ChunkSize);
+        int chunkRadius = Mathf.CeilToInt(worldRadius / ChunkData.ChunkSize);
         var deleteTasks = new List<Task>();
 
         for (int x = centerChunk.x - chunkRadius; x <= centerChunk.x + chunkRadius; x++)
@@ -83,8 +59,8 @@ public class ChunkManager : MonoBehaviour
 
     public async Task BuildBlocksInChunks(float worldRadius, Vector3 worldHitPoint)
     {
-        Vector3Int centerChunk = Vector3Int.FloorToInt(worldHitPoint / (ChunkData.ChunkSize * ChunkData.VoxelScale));
-        int chunkRadius = Mathf.CeilToInt(worldRadius / (ChunkData.ChunkSize * ChunkData.VoxelScale));
+        Vector3Int centerChunk = Vector3Int.FloorToInt(worldHitPoint / ChunkData.ChunkSize);
+        int chunkRadius = Mathf.CeilToInt(worldRadius / ChunkData.ChunkSize);
         var buildTasks = new List<Task>();
 
         for (int x = centerChunk.x - chunkRadius; x <= centerChunk.x + chunkRadius; x++)
