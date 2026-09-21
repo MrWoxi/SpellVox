@@ -7,10 +7,14 @@ public class WandEffectDestroyed : WandEffect
     [SerializeField] float forwardOffset = 1f;
 
     FireBallData fireBallData;
+
+
     readonly List<FireBallEffect> activeFireBalls = new List<FireBallEffect>();
 
     public override void EffectLeft()
     {
+
+
         Ray ray = mainCamera.ScreenPointToRay(new Vector3(Screen.width / 2, Screen.height / 2, 0));
 
         Vector3 aimPoint = ray.origin + ray.direction * 100f;
@@ -30,6 +34,7 @@ public class WandEffectDestroyed : WandEffect
 
     public override void EffectRight()
     {
+
         for (int i = 0; i < activeFireBalls.Count; i++)
         {
             if (activeFireBalls[i] != null)

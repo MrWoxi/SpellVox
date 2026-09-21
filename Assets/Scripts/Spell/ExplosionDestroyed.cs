@@ -21,5 +21,16 @@ public class ExplosionDestroyed : Explosion
             if (rb != null && rb.isKinematic != true)
                 rb.AddExplosionForce(data.Force, transform.position, data.Radius, 0);
         }
+
+        foreach (Collider col in overlappedColliders)
+        {
+            HpManaBar hpManaBar = col.GetComponent<HpManaBar>();
+            if (hpManaBar != null)
+                hpManaBar.CurrentHp -= data.Damage;
+
+            EnemyHpBar HpEnemy = col.GetComponent<EnemyHpBar>();
+            if (HpEnemy != null)
+                HpEnemy.CurrentHp -= data.Damage;
+        }
     }
 }

@@ -4,7 +4,6 @@ public class Explosion : MonoBehaviour
 {
     public FireBallData data;
     public ChunkManager MainChunkManager;
-
     private void Awake()
     {
         data = GetComponent<FireBallData>();

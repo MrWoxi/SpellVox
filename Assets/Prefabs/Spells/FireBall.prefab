@@ -160,8 +160,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FireBallData
   Speed: 60
-  Radius: 5
-  Force: 50000000
+  Radius: 10
+  Force: 2000
+  Damage: 50
 --- !u!114 &6953524480612732553
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -177,7 +178,7 @@ MonoBehaviour:
   Lifetime: 30
   destroyableLayers:
     serializedVersion: 2
-    m_Bits: 23
+    m_Bits: 14848
 --- !u!114 &7453990183303521866
 MonoBehaviour:
   m_ObjectHideFlags: 0

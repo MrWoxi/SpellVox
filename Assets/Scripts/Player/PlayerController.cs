@@ -35,8 +35,8 @@ public class PlayerController : MonoBehaviour
     private int jumpTapCount = 0;
 
     private float currentPitch = 0f;    // текущий угол наклона камеры (для надёжного ограничения)
-    private const float MinPitch = -80f;
-    private const float MaxPitch = 80f;
+    private const float MinPitch = -90f;
+    private const float MaxPitch = 90f;
 
     private InputSystem_Actions inputActions;
 
@@ -48,13 +48,17 @@ public class PlayerController : MonoBehaviour
 
         inputActions = new InputSystem_Actions();
 
-        Cursor.lockState = CursorLockMode.Locked;
-        Cursor.visible = false;
 
         rb.freezeRotation = true;
         rb.interpolation = RigidbodyInterpolation.Interpolate;
         rb.collisionDetectionMode = CollisionDetectionMode.Continuous;
         rb.useGravity = true;
+    }
+    private void Start()
+    {
+
+        Cursor.lockState = CursorLockMode.Locked;
+        Cursor.visible = false;
     }
 
     private void OnEnable() => inputActions.Enable();

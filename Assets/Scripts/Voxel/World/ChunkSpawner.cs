@@ -55,7 +55,7 @@ public class ChunkSpawner : MonoBehaviour
         }
     }
 
-    private void SpawnNewChunks(Vector3Int playerChunkPosition)
+    private async void SpawnNewChunks(Vector3Int playerChunkPosition)
     {
         for (int x = playerChunkPosition.x - ChunkViewRadiusXZ; x < playerChunkPosition.x + ChunkViewRadiusXZ; x++)
         {
@@ -72,16 +72,19 @@ public class ChunkSpawner : MonoBehaviour
                     chunkData.Voxels = terrainGenerator.GenerateChunkData(chunkPosition);
                     chunkData.ChunkPosition = chunkPosition;
 
+
                     GameObject newChunk = Instantiate(
                         worldChunks.ChunkPrefab,
                         new Vector3(x * chunkWorldSize, y * chunkWorldSize, z * chunkWorldSize),
                         Quaternion.identity,
                         gameObject.transform);
 
+
                     newChunk.GetComponent<ChunkRendererAsync>().chunkData = chunkData;
                     worldChunks.ChunkDatas.Add(chunkPosition, chunkData);
                     worldChunks.ChunkGameObjects.Add(chunkPosition, newChunk);
                     worldChunks.ChunkIsActive.Add(chunkPosition, false);
+
                 }
             }
         }
@@ -100,9 +103,15 @@ public class ChunkSpawner : MonoBehaviour
                     {
                         worldChunks.ChunkIsActive[chunkPosition] = true;
                         renderTasks.Add(worldChunks.ChunkGameObjects[chunkPosition].GetComponent<ChunkRendererAsync>().RenderingMeshAsync());
+                        
+
+
                     }
                 }
             }
         }
+        await Task.WhenAll(renderTasks);
+
+       
     }
 }
