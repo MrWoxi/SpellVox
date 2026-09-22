@@ -35,8 +35,8 @@ public class PlayerController : MonoBehaviour
     private int jumpTapCount = 0;
 
     private float currentPitch = 0f;    // текущий угол наклона камеры (для надёжного ограничения)
-    private const float MinPitch = -80f;
-    private const float MaxPitch = 80f;
+    private const float MinPitch = -90f;
+    private const float MaxPitch = 90f;
 
     private InputSystem_Actions inputActions;
 
