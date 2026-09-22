@@ -37,7 +37,7 @@ public class TerrainGenerator : MonoBehaviour
     private void Start()
     {
         for (int i = 0; i < ChunkData.CountBloks; i++)
-            solidChunkVoxelData[i] = BlockType.Grass;
+            solidChunkVoxelData[i] = BlockType.Stone;
     }
 
     public ChunkData GenerateChunkData(Vector3Int chunkPosition)
@@ -74,9 +74,21 @@ public class TerrainGenerator : MonoBehaviour
                     float worldY = (chunkPosition.y * ChunkData.ChunkSize + localY);
                     index = localX + localY * ChunkData.ChunkSize + localZ * ChunkData.ChunkSize * ChunkData.ChunkSize;
 
-                    if (worldY < worldHeight)
+
+                    if(worldHeight > 32 && worldHeight - worldY > -2 && worldHeight - worldY < 0)
+                    {
+                        chunkBlocksData[index] = BlockType.Snow;
+
+                    }
+                    else if (worldHeight - worldY <= 2 && worldHeight - worldY > 0)
                     {
                         chunkBlocksData[index] = BlockType.Grass;
+
+                    }
+                    else if (worldY < worldHeight)
+                    {
+                        chunkBlocksData[index] = BlockType.Stone;
+
                     }
                     else
                     {

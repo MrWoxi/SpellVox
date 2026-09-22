@@ -6,6 +6,7 @@ using UnityEngine;
 using UnityEngine.Audio;
 using UnityEngine.Rendering;
 using UnityEngine.SocialPlatforms;
+using static Unity.Collections.AllocatorManager;
 
 [RequireComponent(typeof(MeshFilter), typeof(MeshRenderer), typeof(MeshCollider))]
 public class ChunkRendererAsync : MonoBehaviour
@@ -114,7 +115,7 @@ public class ChunkRendererAsync : MonoBehaviour
     private ChunkMeshData GenerateMeshData()
     {
 
-        List<Vector3> uv3s = new List<Vector3>();
+        List<Vector4> uv3s = new List<Vector4>();
         var verts = new List<Vector3>();
         var tris = new List<int>();
         var uvs = new List<Vector2>();
@@ -270,13 +271,13 @@ public class ChunkRendererAsync : MonoBehaviour
     }
 
 
-    private void GenerateSideZ_Back(Vector3Int BlocksPosition, List<Vector3> verts, List<int> tris, List<Vector2> uvs, List<Vector3> uv3s, BlockType blockType)
+    private void GenerateSideZ_Back(Vector3Int BlocksPosition, List<Vector3> verts, List<int> tris, List<Vector2> uvs, List<Vector4> uv3s, BlockType blockType)
     {
-        float index = (float)blockType;
-        uv3s.Add(new Vector3(index, 0f, 0f));
-        uv3s.Add(new Vector3(index, 0f, 0f));
-        uv3s.Add(new Vector3(index, 0f, 0f));
-        uv3s.Add(new Vector3(index, 0f, 0f));
+        float index = (float)blockType;  Vector4 color = BlockTypeExtensions.GetColor(blockType);
+        uv3s.Add(color);
+        uv3s.Add(color);
+        uv3s.Add(color);
+        uv3s.Add(color);
 
         verts.Add((new Vector3(0, 0, 0) + BlocksPosition));
         verts.Add((new Vector3(0, 1, 0) + BlocksPosition));
@@ -285,13 +286,13 @@ public class ChunkRendererAsync : MonoBehaviour
 
         AddQuadTriangles(verts, tris, uvs);
     }
-    private void GenerateSideZ_Forward(Vector3Int BlocksPosition, List<Vector3> verts, List<int> tris, List<Vector2> uvs, List<Vector3> uv3s, BlockType blockType)
+    private void GenerateSideZ_Forward(Vector3Int BlocksPosition, List<Vector3> verts, List<int> tris, List<Vector2> uvs, List<Vector4> uv3s, BlockType blockType)
     {
-        float index = (float)blockType;
-        uv3s.Add(new Vector3(index, 0f, 0f));
-        uv3s.Add(new Vector3(index, 0f, 0f));
-        uv3s.Add(new Vector3(index, 0f, 0f));
-        uv3s.Add(new Vector3(index, 0f, 0f));
+        float index = (float)blockType; Vector4 color = BlockTypeExtensions.GetColor(blockType);
+        uv3s.Add(color);
+        uv3s.Add(color);
+        uv3s.Add(color);
+        uv3s.Add(color);
 
         verts.Add((new Vector3(0, 0, 1) + BlocksPosition) );
         verts.Add((new Vector3(1, 0, 1) + BlocksPosition) );
@@ -300,13 +301,13 @@ public class ChunkRendererAsync : MonoBehaviour
         AddQuadTriangles(verts, tris, uvs);
     }
 
-    private void GenerateSideX_Left(Vector3Int BlocksPosition, List<Vector3> verts, List<int> tris, List<Vector2> uvs, List<Vector3> uv3s, BlockType blockType)
+    private void GenerateSideX_Left(Vector3Int BlocksPosition, List<Vector3> verts, List<int> tris, List<Vector2> uvs, List<Vector4> uv3s, BlockType blockType)
     {
-        float index = (float)blockType;
-        uv3s.Add(new Vector3(index, 0f, 0f));
-        uv3s.Add(new Vector3(index, 0f, 0f));
-        uv3s.Add(new Vector3(index, 0f, 0f));
-        uv3s.Add(new Vector3(index, 0f, 0f));
+        float index = (float)blockType; Vector4 color = BlockTypeExtensions.GetColor(blockType);
+        uv3s.Add(color);
+        uv3s.Add(color);
+        uv3s.Add(color);
+        uv3s.Add(color);
         verts.Add((new Vector3(0, 0, 0) + BlocksPosition) );
         verts.Add((new Vector3(0, 0, 1) + BlocksPosition) );
         verts.Add((new Vector3(0, 1, 0) + BlocksPosition) );
@@ -314,13 +315,13 @@ public class ChunkRendererAsync : MonoBehaviour
 
         AddQuadTriangles(verts, tris, uvs);
     }
-    private void GenerateSideX_Right(Vector3Int BlocksPosition, List<Vector3> verts, List<int> tris, List<Vector2> uvs, List<Vector3> uv3s, BlockType blockType)
+    private void GenerateSideX_Right(Vector3Int BlocksPosition, List<Vector3> verts, List<int> tris, List<Vector2> uvs, List<Vector4> uv3s, BlockType blockType)
     {
-        float index = (float)blockType;
-        uv3s.Add(new Vector3(index, 0f, 0f));
-        uv3s.Add(new Vector3(index, 0f, 0f));
-        uv3s.Add(new Vector3(index, 0f, 0f));
-        uv3s.Add(new Vector3(index, 0f, 0f));
+        float index = (float)blockType; Vector4 color = BlockTypeExtensions.GetColor(blockType);
+        uv3s.Add(color);
+        uv3s.Add(color);
+        uv3s.Add(color);
+        uv3s.Add(color);
         verts.Add((new Vector3(1, 0, 0) + BlocksPosition) );
         verts.Add((new Vector3(1, 1, 0) + BlocksPosition) );
         verts.Add((new Vector3(1, 0, 1) + BlocksPosition) );
@@ -329,13 +330,13 @@ public class ChunkRendererAsync : MonoBehaviour
         AddQuadTriangles(verts, tris, uvs);
     }
 
-    private void GenerateSideY_Down(Vector3Int BlocksPosition, List<Vector3> verts, List<int> tris, List<Vector2> uvs, List<Vector3> uv3s, BlockType blockType)
+    private void GenerateSideY_Down(Vector3Int BlocksPosition, List<Vector3> verts, List<int> tris, List<Vector2> uvs, List<Vector4> uv3s, BlockType blockType)
     {
-        float index = (float)blockType;
-        uv3s.Add(new Vector3(index, 0f, 0f));
-        uv3s.Add(new Vector3(index, 0f, 0f));
-        uv3s.Add(new Vector3(index, 0f, 0f));
-        uv3s.Add(new Vector3(index, 0f, 0f));
+        float index = (float)blockType; Vector4 color = BlockTypeExtensions.GetColor(blockType);
+        uv3s.Add(color);
+        uv3s.Add(color);
+        uv3s.Add(color);
+        uv3s.Add(color);
         verts.Add((new Vector3(0, 0, 0) + BlocksPosition) );
         verts.Add((new Vector3(1, 0, 0) + BlocksPosition) );
         verts.Add((new Vector3(0, 0, 1) + BlocksPosition) );
@@ -343,13 +344,13 @@ public class ChunkRendererAsync : MonoBehaviour
 
         AddQuadTriangles(verts, tris, uvs);
     }
-    private void GenerateSideY_Up(Vector3Int BlocksPosition, List<Vector3> verts, List<int> tris, List<Vector2> uvs, List<Vector3> uv3s, BlockType blockType)
+    private void GenerateSideY_Up(Vector3Int BlocksPosition, List<Vector3> verts, List<int> tris, List<Vector2> uvs, List<Vector4> uv3s, BlockType blockType)
     {
-        float index = (float)blockType;
-        uv3s.Add(new Vector3(index, 0f, 0f));
-        uv3s.Add(new Vector3(index, 0f, 0f));
-        uv3s.Add(new Vector3(index, 0f, 0f));
-        uv3s.Add(new Vector3(index, 0f, 0f));
+        float index = (float)blockType; Vector4 color = BlockTypeExtensions.GetColor(blockType);
+        uv3s.Add(color);
+        uv3s.Add(color);
+        uv3s.Add(color);
+        uv3s.Add(color);
         verts.Add((new Vector3(0, 1, 0) + BlocksPosition) );
         verts.Add((new Vector3(0, 1, 1) + BlocksPosition) );
         verts.Add((new Vector3(1, 1, 0) + BlocksPosition) );
