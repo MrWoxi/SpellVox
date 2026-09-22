@@ -338,17 +338,25 @@ PrefabInstance:
       propertyPath: Octaves.Array.data[2].NoiseType
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 815179737902619871, guid: 756e423245b1b0049b4c8168e6d05359, type: 3}
+      propertyPath: someStructureField
+      value: 
+      objectReference: {fileID: 11400000, guid: 9fe8384ebe222ab47a9c514696164a8e, type: 2}
+    - target: {fileID: 2992873168171678172, guid: 756e423245b1b0049b4c8168e6d05359, type: 3}
+      propertyPath: Tree
+      value: 
+      objectReference: {fileID: 11400000, guid: 9fe8384ebe222ab47a9c514696164a8e, type: 2}
     - target: {fileID: 2992873168171678172, guid: 756e423245b1b0049b4c8168e6d05359, type: 3}
       propertyPath: player
       value: 
       objectReference: {fileID: 421867092}
     - target: {fileID: 2992873168171678172, guid: 756e423245b1b0049b4c8168e6d05359, type: 3}
       propertyPath: ChunkViewRadiusY
-      value: 16
+      value: 8
       objectReference: {fileID: 0}
     - target: {fileID: 2992873168171678172, guid: 756e423245b1b0049b4c8168e6d05359, type: 3}
       propertyPath: ChunkViewRadiusXZ
-      value: 8
+      value: 12
       objectReference: {fileID: 0}
     - target: {fileID: 4423741667169163574, guid: 756e423245b1b0049b4c8168e6d05359, type: 3}
       propertyPath: m_LocalPosition.x

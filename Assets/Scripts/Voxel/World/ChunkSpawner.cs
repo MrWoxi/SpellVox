@@ -4,6 +4,7 @@ using UnityEngine;
 
 public class ChunkSpawner : MonoBehaviour
 {
+    public ChunkDataObject Tree;
     [SerializeField] int ChunkViewRadiusY = 10;
     [SerializeField] int ChunkViewRadiusXZ = 4;
 
@@ -36,7 +37,7 @@ public class ChunkSpawner : MonoBehaviour
 
     private void DisableChunks(Vector3Int playerChunkPosition)
     {
-        foreach (KeyValuePair<Vector3Int, GameObject> pair in worldChunks.ChunkGameObjects)
+        foreach (KeyValuePair<Vector3Int, GameObject> pair in worldChunks.ChunksGameObject)
         {
             Vector3Int position = pair.Key;
             GameObject chunk = pair.Value;
@@ -65,7 +66,7 @@ public class ChunkSpawner : MonoBehaviour
                 {
                     Vector3Int chunkPosition = new Vector3Int(x, y, z);
 
-                    if (worldChunks.ChunkGameObjects.TryGetValue(chunkPosition, out GameObject existingChunk)) continue;
+                    if (worldChunks.ChunksGameObject.TryGetValue(chunkPosition, out GameObject existingChunk)) continue;
 
                     ChunkData chunkData = terrainGenerator.GenerateChunkData(chunkPosition);
 
@@ -76,9 +77,22 @@ public class ChunkSpawner : MonoBehaviour
                         gameObject.transform);
 
                     newChunk.GetComponent<ChunkRendererAsync>().chunkData = chunkData;
-                    worldChunks.ChunkDatas.Add(chunkPosition, chunkData);
-                    worldChunks.ChunkGameObjects.Add(chunkPosition, newChunk);
-                    worldChunks.ChunkIsActive.Add(chunkPosition, false);
+                    worldChunks.ChunksData.Add(chunkPosition, chunkData);
+                    worldChunks.ChunksGameObject.Add(chunkPosition, newChunk);
+                    worldChunks.ChunksIsActive.Add(chunkPosition, false);
+
+                    if(newChunk.GetComponent<ChunkRendererAsync>().chunkData.Blocks != null)
+                    {
+                        int xBloks, yBloks, zBloks;
+                        xBloks = 1;
+                        zBloks = 1;
+
+                        yBloks = 1;
+
+                        int index = xBloks + yBloks * ChunkData.ChunkSize + zBloks*ChunkData.ChunkSize * ChunkData.ChunkSize;
+                        int index_2 = xBloks + (yBloks + 1) * ChunkData.ChunkSize + zBloks * ChunkData.ChunkSize * ChunkData.ChunkSize;
+
+                    }
                 }
             }
         }
@@ -93,10 +107,10 @@ public class ChunkSpawner : MonoBehaviour
                 {
                     Vector3Int chunkPosition = new Vector3Int(x, y, z);
 
-                    if (worldChunks.ChunkIsActive[chunkPosition] == false)
+                    if (worldChunks.ChunksIsActive[chunkPosition] == false)
                     {
-                        worldChunks.ChunkIsActive[chunkPosition] = true;
-                        renderTasks.Add(worldChunks.ChunkGameObjects[chunkPosition].GetComponent<ChunkRendererAsync>().RenderingMeshAsync());
+                        worldChunks.ChunksIsActive[chunkPosition] = true;
+                        renderTasks.Add(worldChunks.ChunksGameObject[chunkPosition].GetComponent<ChunkRendererAsync>().RenderingMeshAsync());
                     }
                 }
             }

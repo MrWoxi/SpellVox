@@ -60,7 +60,7 @@ public class ChunkRendererAsync : MonoBehaviour
             Vector3Int neighborOffset = center + position;
             Vector3Int worldChunkPosition = chunkData.ChunkPosition + position;
 
-            if (parentChunks.ChunkDatas.TryGetValue(worldChunkPosition, out ChunkData neighborChunkData))
+            if (parentChunks.ChunksData.TryGetValue(worldChunkPosition, out ChunkData neighborChunkData))
             {
                 neighborChunkDatas[neighborOffset.x, neighborOffset.y, neighborOffset.z] = neighborChunkData;
             }
@@ -255,6 +255,15 @@ public class ChunkRendererAsync : MonoBehaviour
             {
                 return neighbor.Blocks[neighborIndex];
             }
+            else if (neighbor != null && neighbor.Blocks == null)
+            {
+                return BlockType.Air;
+            }
+            else if(neighbor == null)
+            {
+                return BlockType.Grass;
+            }
+
 
             return BlockType.Grass;
         }
@@ -513,5 +522,49 @@ public class ChunkRendererAsync : MonoBehaviour
             _semaphore.Release();
         }
     }
-    
+
+    public void AddStructure(Vector3Int StartPositionStructure, ChunkDataObject ChunkDataObject)
+    {
+
+        if (chunkData.Blocks == null)
+        {
+            chunkData.Blocks = new BlockType[ChunkData.CountBloks];
+        }
+
+        Vector3Int ChankWorldPosition = chunkData.ChunkPosition * ChunkData.ChunkSize;
+
+        int minX = Mathf.Max(0, StartPositionStructure.x - ChankWorldPosition.x);
+        int maxX = Mathf.Min(ChunkData.ChunkSize, StartPositionStructure.x + ChunkDataObject.Size_X - ChankWorldPosition.x);
+
+        int minY = Mathf.Max(0, StartPositionStructure.y - ChankWorldPosition.y);
+        int maxY = Mathf.Min(ChunkData.ChunkSize, StartPositionStructure.y + ChunkDataObject.Size_Y - ChankWorldPosition.y);
+
+        int minZ = Mathf.Max(0, StartPositionStructure.z - ChankWorldPosition.z);
+        int maxZ = Mathf.Min(ChunkData.ChunkSize, StartPositionStructure.z + ChunkDataObject.Size_Z - ChankWorldPosition.z);
+
+
+
+
+
+
+        int index_1;
+        int index_2;
+
+        for (int z = minZ; z < maxZ; z++)
+        {
+            for (int y = minY; y < maxY; y++)
+            {
+                for (int x = minX; x < maxX; x++)
+                {
+                    index_1 = x + y * ChunkData.ChunkSize +  z * ChunkData.ChunkSize * ChunkData.ChunkSize;
+
+                    index_2 = (ChankWorldPosition.x + x - StartPositionStructure.x) + (ChankWorldPosition.y + y - StartPositionStructure.y) * ChunkDataObject.Size_X + (ChankWorldPosition.z + z - StartPositionStructure.z) * ChunkDataObject.Size_X * ChunkDataObject.Size_Y;
+
+                    chunkData.Blocks[index_1] = ChunkDataObject.Blocks[index_2];
+
+                }
+            }
+        }
+    }
+
 }

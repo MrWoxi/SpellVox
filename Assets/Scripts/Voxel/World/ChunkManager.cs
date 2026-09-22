@@ -6,10 +6,10 @@ using UnityEngine;
 public class ChunkManager : MonoBehaviour
 {
 
-    [NonSerialized] public Dictionary<Vector3Int, ChunkData> ChunkDatas = new Dictionary<Vector3Int, ChunkData>();
+    [NonSerialized] public Dictionary<Vector3Int, ChunkData> ChunksData = new Dictionary<Vector3Int, ChunkData>();
 
-    [NonSerialized] public Dictionary<Vector3Int, GameObject> ChunkGameObjects = new Dictionary<Vector3Int, GameObject>();
-    [NonSerialized] public Dictionary<Vector3Int, bool> ChunkIsActive = new Dictionary<Vector3Int, bool>();
+    [NonSerialized] public Dictionary<Vector3Int, GameObject> ChunksGameObject = new Dictionary<Vector3Int, GameObject>();
+    [NonSerialized] public Dictionary<Vector3Int, bool> ChunksIsActive = new Dictionary<Vector3Int, bool>();
 
     public GameObject ChunkPrefab;
     public GameObject MovingObjectPrefab;
@@ -28,7 +28,7 @@ public class ChunkManager : MonoBehaviour
                 {
                     Vector3Int chunkCoordinate = new Vector3Int(x, y, z);
 
-                    if (ChunkGameObjects.TryGetValue(chunkCoordinate, out GameObject chunk))
+                    if (ChunksGameObject.TryGetValue(chunkCoordinate, out GameObject chunk))
                     {
                         deleteTasks.Add(chunk.GetComponent<ChunkRendererAsync>().DeleteBlocksAsync(worldHitPoint, worldRadius));
                     }
@@ -47,7 +47,7 @@ public class ChunkManager : MonoBehaviour
                 {
                     Vector3Int chunkCoordinate = new Vector3Int(x, y, z);
 
-                    if (ChunkGameObjects.TryGetValue(chunkCoordinate, out GameObject chunk))
+                    if (ChunksGameObject.TryGetValue(chunkCoordinate, out GameObject chunk))
                     {
                         renderTasks.Add(chunk.GetComponent<ChunkRendererAsync>().RenderingMeshAsync());
                     }
@@ -71,7 +71,7 @@ public class ChunkManager : MonoBehaviour
                 {
                     Vector3Int chunkCoordinate = new Vector3Int(x, y, z);
 
-                    if (ChunkGameObjects.TryGetValue(chunkCoordinate, out GameObject chunk))
+                    if (ChunksGameObject.TryGetValue(chunkCoordinate, out GameObject chunk))
                     {
                         buildTasks.Add(chunk.GetComponent<ChunkRendererAsync>().BuildBlocksAsync(worldHitPoint, worldRadius));
                     }
@@ -90,7 +90,7 @@ public class ChunkManager : MonoBehaviour
                 {
                     Vector3Int chunkCoordinate = new Vector3Int(x, y, z);
 
-                    if (ChunkGameObjects.TryGetValue(chunkCoordinate, out GameObject chunk))
+                    if (ChunksGameObject.TryGetValue(chunkCoordinate, out GameObject chunk))
                     {
                         renderTasks.Add(chunk.GetComponent<ChunkRendererAsync>().RenderingMeshAsync());
                     }
@@ -98,5 +98,44 @@ public class ChunkManager : MonoBehaviour
             }
         }
         await Task.WhenAll(renderTasks);
+    }
+
+    public ChunkDataObject someStructureField;
+
+    [ContextMenu("test AddTestStructure()")]
+    private void AddTestStructure()
+    {
+        for(int x = -10; x < 10; x++)
+            for (int z = -10; z < 10; z++)
+                if(ChunksGameObject.TryGetValue(new Vector3Int(x, 0, z), out var r))
+                {
+                    AddStructure(new Vector3Int(x * ChunkData.ChunkSize, 0, z * ChunkData.ChunkSize), someStructureField);
+
+                }
+    }
+    public void AddStructure(Vector3Int position, ChunkDataObject ChunkDataObject)
+    {
+        if (!ChunkDataObject || ChunkDataObject.Blocks == null) return;
+
+        List<Vector3Int> ChunksPosition = new List<Vector3Int>();
+
+        for (int z = position.z & ~(ChunkData.ChunkSize - 1); z < position.z + ChunkDataObject.Size_Z; z += ChunkData.ChunkSize)
+            for (int y = position.y & ~(ChunkData.ChunkSize - 1); y < position.y + ChunkDataObject.Size_Y; y += ChunkData.ChunkSize)
+                for (int x = position.x & ~(ChunkData.ChunkSize - 1); x < position.x + ChunkDataObject.Size_X; x += ChunkData.ChunkSize)
+                {
+                    Vector3Int positionChank = new Vector3Int(x/ ChunkData.ChunkSize, y / ChunkData.ChunkSize, z / ChunkData.ChunkSize);
+                    ChunksPosition.Add(positionChank);
+                }
+
+        foreach(var chunk in ChunksPosition)
+        {
+            ChunksGameObject[chunk].GetComponent<ChunkRendererAsync>().AddStructure(position, ChunkDataObject);
+        }
+
+        foreach (var chunk in ChunksPosition)
+        {
+            ChunksGameObject[chunk].GetComponent<ChunkRendererAsync>().RenderingMeshAsync();
+        }
+
     }
 }
