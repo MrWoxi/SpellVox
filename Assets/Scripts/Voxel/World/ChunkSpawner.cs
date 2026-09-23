@@ -14,7 +14,6 @@ public class ChunkSpawner : MonoBehaviour
 
     Vector3Int previousPlayerChunkPosition;
 
-    float chunkWorldSize = ChunkData.ChunkSize;
 
     private void Awake()
     {
@@ -26,8 +25,11 @@ public class ChunkSpawner : MonoBehaviour
     {
         if (player == null) return;
 
-        Vector3 playerPosition = player.transform.position;
-        Vector3Int playerChunkPosition = Vector3Int.FloorToInt(playerPosition / chunkWorldSize);
+        Vector3Int playerPosition = Vector3Int.FloorToInt(player.transform.position);
+        Vector3Int playerChunkPosition = new Vector3Int(
+            playerPosition.x & ~(ChunkData.ChunkSize - 1),
+            playerPosition.y & ~(ChunkData.ChunkSize - 1),
+            playerPosition.z & ~(ChunkData.ChunkSize - 1));
         if (previousPlayerChunkPosition == playerChunkPosition) return;
 
         previousPlayerChunkPosition = playerChunkPosition;
@@ -42,8 +44,8 @@ public class ChunkSpawner : MonoBehaviour
             Vector3Int position = pair.Key;
             GameObject chunk = pair.Value;
             bool isVisibleToPlayer =
-                Mathf.Abs(position.x - playerChunkPosition.x) <= ChunkViewRadiusXZ &&
-                Mathf.Abs(position.z - playerChunkPosition.z) <= ChunkViewRadiusXZ;
+                Mathf.Abs(position.x - playerChunkPosition.x) <= ChunkViewRadiusXZ * ChunkData.ChunkSize &&
+                Mathf.Abs(position.z - playerChunkPosition.z) <= ChunkViewRadiusXZ * ChunkData.ChunkSize;
 
             if (!isVisibleToPlayer)
             {
@@ -58,11 +60,11 @@ public class ChunkSpawner : MonoBehaviour
 
     private void SpawnNewChunks(Vector3Int playerChunkPosition)
     {
-        for (int x = playerChunkPosition.x - ChunkViewRadiusXZ; x < playerChunkPosition.x + ChunkViewRadiusXZ; x++)
+        for (int x = playerChunkPosition.x - ChunkViewRadiusXZ*ChunkData.ChunkSize; x < playerChunkPosition.x + ChunkViewRadiusXZ * ChunkData.ChunkSize; x += ChunkData.ChunkSize)
         {
-            for (int y = playerChunkPosition.y - ChunkViewRadiusY; y < playerChunkPosition.y + ChunkViewRadiusY; y++)
+            for (int y = playerChunkPosition.y - ChunkViewRadiusY * ChunkData.ChunkSize; y < playerChunkPosition.y + ChunkViewRadiusY * ChunkData.ChunkSize; y += ChunkData.ChunkSize)
             {
-                for (int z = playerChunkPosition.z - ChunkViewRadiusXZ; z < playerChunkPosition.z + ChunkViewRadiusXZ; z++)
+                for (int z = playerChunkPosition.z - ChunkViewRadiusXZ * ChunkData.ChunkSize; z < playerChunkPosition.z + ChunkViewRadiusXZ * ChunkData.ChunkSize; z += ChunkData.ChunkSize)
                 {
                     Vector3Int chunkPosition = new Vector3Int(x, y, z);
 
@@ -72,7 +74,7 @@ public class ChunkSpawner : MonoBehaviour
 
                     GameObject newChunk = Instantiate(
                         worldChunks.ChunkPrefab,
-                        chunkData.ChunkPosition * ChunkData.ChunkSize,
+                        chunkData.ChunkPosition,
                         Quaternion.identity,
                         gameObject.transform);
 
@@ -80,30 +82,17 @@ public class ChunkSpawner : MonoBehaviour
                     worldChunks.ChunksData.Add(chunkPosition, chunkData);
                     worldChunks.ChunksGameObject.Add(chunkPosition, newChunk);
                     worldChunks.ChunksIsActive.Add(chunkPosition, false);
-
-                    if(newChunk.GetComponent<ChunkRendererAsync>().chunkData.Blocks != null)
-                    {
-                        int xBloks, yBloks, zBloks;
-                        xBloks = 1;
-                        zBloks = 1;
-
-                        yBloks = 1;
-
-                        int index = xBloks + yBloks * ChunkData.ChunkSize + zBloks*ChunkData.ChunkSize * ChunkData.ChunkSize;
-                        int index_2 = xBloks + (yBloks + 1) * ChunkData.ChunkSize + zBloks * ChunkData.ChunkSize * ChunkData.ChunkSize;
-
-                    }
                 }
             }
         }
 
         var renderTasks = new List<Task>();
 
-        for (int x = playerChunkPosition.x - ChunkViewRadiusXZ; x < playerChunkPosition.x + ChunkViewRadiusXZ; x++)
+        for (int x = playerChunkPosition.x - ChunkViewRadiusXZ*ChunkData.ChunkSize; x < playerChunkPosition.x + ChunkViewRadiusXZ * ChunkData.ChunkSize; x += ChunkData.ChunkSize)
         {
-            for (int y = playerChunkPosition.y - ChunkViewRadiusY; y < playerChunkPosition.y + ChunkViewRadiusY; y++)
+            for (int y = playerChunkPosition.y - ChunkViewRadiusY * ChunkData.ChunkSize; y < playerChunkPosition.y + ChunkViewRadiusY * ChunkData.ChunkSize; y += ChunkData.ChunkSize)
             {
-                for (int z = playerChunkPosition.z - ChunkViewRadiusXZ; z < playerChunkPosition.z + ChunkViewRadiusXZ; z++)
+                for (int z = playerChunkPosition.z - ChunkViewRadiusXZ * ChunkData.ChunkSize; z < playerChunkPosition.z + ChunkViewRadiusXZ * ChunkData.ChunkSize; z += ChunkData.ChunkSize)
                 {
                     Vector3Int chunkPosition = new Vector3Int(x, y, z);
 

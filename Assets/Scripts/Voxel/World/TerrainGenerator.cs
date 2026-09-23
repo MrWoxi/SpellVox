@@ -43,12 +43,12 @@ public class TerrainGenerator : MonoBehaviour
     public ChunkData GenerateChunkData(Vector3Int chunkPosition)
     {
 
-        if (chunkPosition.y * ChunkData.ChunkSize > (SumAmplitude + 1))
+        if (chunkPosition.y  > (SumAmplitude + 1))
         {
             return new ChunkData(null, chunkPosition);
         }
 
-        if (chunkPosition.y * ChunkData.ChunkSize < (SumAmplitude + 1) * -1)
+        if (chunkPosition.y  < (SumAmplitude + 1) * -1)
         {
             var solidVoxels = new BlockType[ChunkData.CountBloks];
             Array.Copy(solidChunkVoxelData, solidVoxels, solidChunkVoxelData.Length);
@@ -61,21 +61,21 @@ public class TerrainGenerator : MonoBehaviour
         int index;
         for (int localX = 0; localX < ChunkData.ChunkSize; localX++)
         {
-            float worldX = (chunkPosition.x * ChunkData.ChunkSize + localX);
+            float worldX = chunkPosition.x  + localX;
 
             for (int localZ = 0; localZ < ChunkData.ChunkSize; localZ++)
             {
-                float worldZ = (chunkPosition.z * ChunkData.ChunkSize + localZ);
+                float worldZ = chunkPosition.z  + localZ;
 
                 float worldHeight = GetHeight(worldX, worldZ);
 
                 for (int localY = 0; localY < ChunkData.ChunkSize; localY++)
                 {
-                    float worldY = (chunkPosition.y * ChunkData.ChunkSize + localY);
+                    float worldY = chunkPosition.y + localY;
                     index = localX + localY * ChunkData.ChunkSize + localZ * ChunkData.ChunkSize * ChunkData.ChunkSize;
 
 
-                    if(worldHeight > 32 && worldHeight - worldY > -2 && worldHeight - worldY < 0)
+                    if(worldHeight > 32 && worldHeight - worldY > -1 && worldHeight - worldY < 0)
                     {
                         chunkBlocksData[index] = BlockType.Snow;
 

@@ -3,10 +3,6 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using UnityEngine;
-using UnityEngine.Audio;
-using UnityEngine.Rendering;
-using UnityEngine.SocialPlatforms;
-using static Unity.Collections.AllocatorManager;
 
 [RequireComponent(typeof(MeshFilter), typeof(MeshRenderer), typeof(MeshCollider))]
 public class ChunkRendererAsync : MonoBehaviour
@@ -59,7 +55,7 @@ public class ChunkRendererAsync : MonoBehaviour
         foreach (Vector3Int position in Directions)
         {
             Vector3Int neighborOffset = center + position;
-            Vector3Int worldChunkPosition = chunkData.ChunkPosition + position;
+            Vector3Int worldChunkPosition = chunkData.ChunkPosition + position * ChunkData.ChunkSize;
 
             if (parentChunks.ChunksData.TryGetValue(worldChunkPosition, out ChunkData neighborChunkData))
             {
@@ -387,14 +383,9 @@ public class ChunkRendererAsync : MonoBehaviour
         try
         {
             await Task.Run(() =>{
-            
-
 
             Vector3Int centerBlocksIndex = Vector3Int.FloorToInt(localPoint);
             int radius = Mathf.CeilToInt(worldRadius);
-
-            float sqrRadius = radius * radius;
-
 
             int minX = Mathf.Max(0, centerBlocksIndex.x - radius);
             int maxX = Mathf.Min(ChunkData.ChunkSize - 1, centerBlocksIndex.x + radius);
@@ -421,14 +412,11 @@ public class ChunkRendererAsync : MonoBehaviour
                             {
                                 continue;
                             }
-                            index = x + y * ChunkData.ChunkSize + z * ChunkData.ChunkSize * ChunkData.ChunkSize;
 
-                            int dx = x - centerBlocksIndex.x;
-                            int dy = y - centerBlocksIndex.y;
-                            int dz = z - centerBlocksIndex.z;
-
-                            if (dx * dx + dy * dy + dz * dz <= sqrRadius)
+                            
+                            if (IntersectionFigure.IsIntersectionShereAndBlock(new Vector3Int(x,y,z) + chunkData.ChunkPosition, worldHitPoint, worldRadius))
                             {
+                                index = x + y * ChunkData.ChunkSize + z * ChunkData.ChunkSize * ChunkData.ChunkSize;
                                 if (chunkData.Blocks[index] != BlockType.Air)
                                 {
                                     chunkData.Blocks[index] = BlockType.Air;
@@ -524,7 +512,7 @@ public class ChunkRendererAsync : MonoBehaviour
         }
     }
 
-    public void AddStructure(Vector3Int StartPositionStructure, ChunkDataObject ChunkDataObject)
+    public void ReplaceOnStructure(Vector3Int StartPositionStructure, ChunkDataObject ChunkDataObject)
     {
 
         if (chunkData.Blocks == null)
@@ -532,7 +520,7 @@ public class ChunkRendererAsync : MonoBehaviour
             chunkData.Blocks = new BlockType[ChunkData.CountBloks];
         }
 
-        Vector3Int ChankWorldPosition = chunkData.ChunkPosition * ChunkData.ChunkSize;
+        Vector3Int ChankWorldPosition = chunkData.ChunkPosition;
 
         int minX = Mathf.Max(0, StartPositionStructure.x - ChankWorldPosition.x);
         int maxX = Mathf.Min(ChunkData.ChunkSize, StartPositionStructure.x + ChunkDataObject.Size_X - ChankWorldPosition.x);
@@ -542,10 +530,6 @@ public class ChunkRendererAsync : MonoBehaviour
 
         int minZ = Mathf.Max(0, StartPositionStructure.z - ChankWorldPosition.z);
         int maxZ = Mathf.Min(ChunkData.ChunkSize, StartPositionStructure.z + ChunkDataObject.Size_Z - ChankWorldPosition.z);
-
-
-
-
 
 
         int index_1;
@@ -558,10 +542,49 @@ public class ChunkRendererAsync : MonoBehaviour
                 for (int x = minX; x < maxX; x++)
                 {
                     index_1 = x + y * ChunkData.ChunkSize +  z * ChunkData.ChunkSize * ChunkData.ChunkSize;
+                    index_2 = (ChankWorldPosition.x + x - StartPositionStructure.x) + (ChankWorldPosition.y + y - StartPositionStructure.y) * ChunkDataObject.Size_X + (ChankWorldPosition.z + z - StartPositionStructure.z) * ChunkDataObject.Size_X * ChunkDataObject.Size_Y;
+                    if (ChunkDataObject.Blocks[index_2] != BlockType.Air)
+                        chunkData.Blocks[index_1] = ChunkDataObject.Blocks[index_2];
+
+                }
+            }
+        }
+    }
+
+    public void AddStructure(Vector3Int StartPositionStructure, ChunkDataObject ChunkDataObject)
+    {
+
+        if (chunkData.Blocks == null)
+        {
+            chunkData.Blocks = new BlockType[ChunkData.CountBloks];
+        }
+
+        Vector3Int ChankWorldPosition = chunkData.ChunkPosition;
+
+        int minX = Mathf.Max(0, StartPositionStructure.x - ChankWorldPosition.x);
+        int maxX = Mathf.Min(ChunkData.ChunkSize, StartPositionStructure.x + ChunkDataObject.Size_X - ChankWorldPosition.x);
+
+        int minY = Mathf.Max(0, StartPositionStructure.y - ChankWorldPosition.y);
+        int maxY = Mathf.Min(ChunkData.ChunkSize, StartPositionStructure.y + ChunkDataObject.Size_Y - ChankWorldPosition.y);
+
+        int minZ = Mathf.Max(0, StartPositionStructure.z - ChankWorldPosition.z);
+        int maxZ = Mathf.Min(ChunkData.ChunkSize, StartPositionStructure.z + ChunkDataObject.Size_Z - ChankWorldPosition.z);
+
+        int index_1;
+        int index_2;
+
+        for (int z = minZ; z < maxZ; z++)
+        {
+            for (int y = minY; y < maxY; y++)
+            {
+                for (int x = minX; x < maxX; x++)
+                {
+                    index_1 = x + y * ChunkData.ChunkSize + z * ChunkData.ChunkSize * ChunkData.ChunkSize;
 
                     index_2 = (ChankWorldPosition.x + x - StartPositionStructure.x) + (ChankWorldPosition.y + y - StartPositionStructure.y) * ChunkDataObject.Size_X + (ChankWorldPosition.z + z - StartPositionStructure.z) * ChunkDataObject.Size_X * ChunkDataObject.Size_Y;
 
-                    chunkData.Blocks[index_1] = ChunkDataObject.Blocks[index_2];
+                    if(chunkData.Blocks[index_1] == BlockType.Air)
+                        chunkData.Blocks[index_1] = ChunkDataObject.Blocks[index_2];
 
                 }
             }

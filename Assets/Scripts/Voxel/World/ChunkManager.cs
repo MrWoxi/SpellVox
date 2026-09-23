@@ -16,15 +16,15 @@ public class ChunkManager : MonoBehaviour
 
     public async Task DestroyBlocksInChunks(float worldRadius, Vector3 worldHitPoint)
     {
-        Vector3Int centerChunk = Vector3Int.FloorToInt(worldHitPoint / ChunkData.ChunkSize);
-        int chunkRadius = Mathf.CeilToInt(worldRadius / ChunkData.ChunkSize);
+        Vector3Int centerChunk = Vector3Int.FloorToInt(worldHitPoint);
+        int chunkRadius = Mathf.CeilToInt(worldRadius);
         var deleteTasks = new List<Task>();
 
-        for (int x = centerChunk.x - chunkRadius; x <= centerChunk.x + chunkRadius; x++)
+        for (int x = (centerChunk.x - chunkRadius) & ~(ChunkData.ChunkSize - 1); x <= centerChunk.x + chunkRadius; x += ChunkData.ChunkSize)
         {
-            for (int y = centerChunk.y - chunkRadius; y <= centerChunk.y + chunkRadius; y++)
+            for (int y = (centerChunk.y - chunkRadius) & ~(ChunkData.ChunkSize - 1); y <= centerChunk.y + chunkRadius; y += ChunkData.ChunkSize)
             {
-                for (int z = centerChunk.z - chunkRadius; z <= centerChunk.z + chunkRadius; z++)
+                for (int z = (centerChunk.z - chunkRadius) & ~(ChunkData.ChunkSize - 1); z <= centerChunk.z + chunkRadius; z += ChunkData.ChunkSize)
                 {
                     Vector3Int chunkCoordinate = new Vector3Int(x, y, z);
 
@@ -39,11 +39,11 @@ public class ChunkManager : MonoBehaviour
         await Task.WhenAll(deleteTasks);
 
         var renderTasks = new List<Task>();
-        for (int x = centerChunk.x - chunkRadius; x <= centerChunk.x + chunkRadius; x++)
+        for (int x = (centerChunk.x - chunkRadius) & ~(ChunkData.ChunkSize - 1); x <= centerChunk.x + chunkRadius; x += ChunkData.ChunkSize)
         {
-            for (int y = centerChunk.y - chunkRadius; y <= centerChunk.y + chunkRadius; y++)
+            for (int y = (centerChunk.y - chunkRadius) & ~(ChunkData.ChunkSize - 1); y <= centerChunk.y + chunkRadius; y += ChunkData.ChunkSize)
             {
-                for (int z = centerChunk.z - chunkRadius; z <= centerChunk.z + chunkRadius; z++)
+                for (int z = (centerChunk.z - chunkRadius) & ~(ChunkData.ChunkSize - 1); z <= centerChunk.z + chunkRadius; z += ChunkData.ChunkSize)
                 {
                     Vector3Int chunkCoordinate = new Vector3Int(x, y, z);
 
@@ -59,15 +59,15 @@ public class ChunkManager : MonoBehaviour
 
     public async Task BuildBlocksInChunks(float worldRadius, Vector3 worldHitPoint)
     {
-        Vector3Int centerChunk = Vector3Int.FloorToInt(worldHitPoint / ChunkData.ChunkSize);
-        int chunkRadius = Mathf.CeilToInt(worldRadius / ChunkData.ChunkSize);
+        Vector3Int centerChunk = Vector3Int.FloorToInt(worldHitPoint);
+        int chunkRadius = Mathf.CeilToInt(worldRadius);
         var buildTasks = new List<Task>();
 
-        for (int x = centerChunk.x - chunkRadius; x <= centerChunk.x + chunkRadius; x++)
+        for (int x = (centerChunk.x - chunkRadius) & ~(ChunkData.ChunkSize - 1); x <= centerChunk.x + chunkRadius; x += ChunkData.ChunkSize)
         {
-            for (int y = centerChunk.y - chunkRadius; y <= centerChunk.y + chunkRadius; y++)
+            for (int y = (centerChunk.y - chunkRadius) & ~(ChunkData.ChunkSize - 1); y <= centerChunk.y + chunkRadius; y += ChunkData.ChunkSize)
             {
-                for (int z = centerChunk.z - chunkRadius; z <= centerChunk.z + chunkRadius; z++)
+                for (int z = (centerChunk.z - chunkRadius) & ~(ChunkData.ChunkSize - 1); z <= centerChunk.z + chunkRadius; z += ChunkData.ChunkSize)
                 {
                     Vector3Int chunkCoordinate = new Vector3Int(x, y, z);
 
@@ -82,11 +82,11 @@ public class ChunkManager : MonoBehaviour
         await Task.WhenAll(buildTasks);
 
         var renderTasks = new List<Task>();
-        for (int x = centerChunk.x - chunkRadius; x <= centerChunk.x + chunkRadius; x++)
+        for (int x = (centerChunk.x - chunkRadius) & ~(ChunkData.ChunkSize - 1); x <= centerChunk.x + chunkRadius; x += ChunkData.ChunkSize)
         {
-            for (int y = centerChunk.y - chunkRadius; y <= centerChunk.y + chunkRadius; y++)
+            for (int y = (centerChunk.y - chunkRadius) & ~(ChunkData.ChunkSize - 1); y <= centerChunk.y + chunkRadius; y += ChunkData.ChunkSize)
             {
-                for (int z = centerChunk.z - chunkRadius; z <= centerChunk.z + chunkRadius; z++)
+                for (int z = (centerChunk.z - chunkRadius) & ~(ChunkData.ChunkSize - 1); z <= centerChunk.z + chunkRadius; z += ChunkData.ChunkSize)
                 {
                     Vector3Int chunkCoordinate = new Vector3Int(x, y, z);
 
@@ -102,39 +102,60 @@ public class ChunkManager : MonoBehaviour
 
     public ChunkDataObject someStructureField;
 
-    [ContextMenu("test AddTestStructure()")]
-    private void AddTestStructure()
-    {
-        for(int x = -10; x < 10; x++)
-            for (int z = -10; z < 10; z++)
-                if(ChunksGameObject.TryGetValue(new Vector3Int(x, 0, z), out var r))
-                {
-                    AddStructure(new Vector3Int(x * ChunkData.ChunkSize, 0, z * ChunkData.ChunkSize), someStructureField);
 
-                }
-    }
+
     public void AddStructure(Vector3Int position, ChunkDataObject ChunkDataObject)
     {
         if (!ChunkDataObject || ChunkDataObject.Blocks == null) return;
 
-        List<Vector3Int> ChunksPosition = new List<Vector3Int>();
+        List<GameObject> Chunks = new List<GameObject>();
 
         for (int z = position.z & ~(ChunkData.ChunkSize - 1); z < position.z + ChunkDataObject.Size_Z; z += ChunkData.ChunkSize)
             for (int y = position.y & ~(ChunkData.ChunkSize - 1); y < position.y + ChunkDataObject.Size_Y; y += ChunkData.ChunkSize)
                 for (int x = position.x & ~(ChunkData.ChunkSize - 1); x < position.x + ChunkDataObject.Size_X; x += ChunkData.ChunkSize)
                 {
-                    Vector3Int positionChank = new Vector3Int(x/ ChunkData.ChunkSize, y / ChunkData.ChunkSize, z / ChunkData.ChunkSize);
-                    ChunksPosition.Add(positionChank);
+                    Vector3Int positionChank = new Vector3Int(x, y, z);
+                    if(ChunksGameObject.TryGetValue(positionChank, out var ChankGameobject))
+                        Chunks.Add(ChankGameobject);
                 }
 
-        foreach(var chunk in ChunksPosition)
+        foreach(var chunk in Chunks)
         {
-            ChunksGameObject[chunk].GetComponent<ChunkRendererAsync>().AddStructure(position, ChunkDataObject);
+            chunk.GetComponent<ChunkRendererAsync>().ReplaceOnStructure(position, ChunkDataObject);
         }
 
-        foreach (var chunk in ChunksPosition)
+        foreach (var chunk in Chunks)
         {
-            ChunksGameObject[chunk].GetComponent<ChunkRendererAsync>().RenderingMeshAsync();
+            chunk.GetComponent<ChunkRendererAsync>().RenderingMeshAsync();
+        }
+
+    }
+
+    public void ReplaceOnStructure(Vector3Int position, ChunkDataObject ChunkDataObject)
+    {
+        if (!ChunkDataObject || ChunkDataObject.Blocks == null) return;
+
+
+
+        List<GameObject> Chunks = new List<GameObject>();
+
+        for (int z = position.z & ~(ChunkData.ChunkSize - 1); z < position.z + ChunkDataObject.Size_Z; z += ChunkData.ChunkSize)
+            for (int y = position.y & ~(ChunkData.ChunkSize - 1); y < position.y + ChunkDataObject.Size_Y; y += ChunkData.ChunkSize)
+                for (int x = position.x & ~(ChunkData.ChunkSize - 1); x < position.x + ChunkDataObject.Size_X; x += ChunkData.ChunkSize)
+                {
+                    Vector3Int positionChank = new Vector3Int(x, y, z);
+                    if (ChunksGameObject.TryGetValue(positionChank, out var ChankGameobject))
+                        Chunks.Add(ChankGameobject);
+                }
+
+        foreach (var chunk in Chunks)
+        {
+            chunk.GetComponent<ChunkRendererAsync>().ReplaceOnStructure(position, ChunkDataObject);
+        }
+
+        foreach (var chunk in Chunks)
+        {
+            chunk.GetComponent<ChunkRendererAsync>().RenderingMeshAsync();
         }
 
     }

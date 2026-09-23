@@ -1,5 +1,3 @@
-using System;
-using System.Drawing;
 using UnityEngine;
 
 [CreateAssetMenu(fileName = "ChunkDataObject", menuName = "Scriptable Objects/ChunkDataObject")]
