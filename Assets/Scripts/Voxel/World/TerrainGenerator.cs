@@ -19,6 +19,11 @@ public class TerrainGenerator : MonoBehaviour
 
     public void Awake()
     {
+        UpdateNoise();
+    }
+    public void UpdateNoise()
+    {
+        SumAmplitude = 0;
         noiseOctaves = new FastNoiseLite[Octaves.Length];
         for (int i = 0; i < Octaves.Length; i++)
         {
@@ -45,37 +50,45 @@ public class TerrainGenerator : MonoBehaviour
 
         if (chunkPosition.y  > (SumAmplitude + 1))
         {
-            return new ChunkData(null, chunkPosition);
+            var ChunkAir = new BlockType[ChunkData.CountBloks];
+            return new ChunkData(ChunkAir, chunkPosition, 0);
         }
 
         if (chunkPosition.y  < (SumAmplitude + 1) * -1)
         {
             var solidVoxels = new BlockType[ChunkData.CountBloks];
             Array.Copy(solidChunkVoxelData, solidVoxels, solidChunkVoxelData.Length);
-            return new ChunkData(solidVoxels, chunkPosition);
+            return new ChunkData(solidVoxels, chunkPosition, ChunkData.CountBloks);
         }
-        
 
-
-        BlockType[] chunkBlocksData = new BlockType[ChunkData.CountBloks];
-        int index;
+        float[,] worldHeightXZ = new float[ChunkData.ChunkSize, ChunkData.ChunkSize];
         for (int localX = 0; localX < ChunkData.ChunkSize; localX++)
         {
-            float worldX = chunkPosition.x  + localX;
+            float worldX = chunkPosition.x + localX;
 
             for (int localZ = 0; localZ < ChunkData.ChunkSize; localZ++)
             {
-                float worldZ = chunkPosition.z  + localZ;
+                float worldZ = chunkPosition.z + localZ;
 
-                float worldHeight = GetHeight(worldX, worldZ);
+                worldHeightXZ[localX, localZ] = GetHeight(worldX, worldZ);
+            }
+        }
 
-                for (int localY = 0; localY < ChunkData.ChunkSize; localY++)
+        int CountNotAir = ChunkData.CountBloks;
+        BlockType[] chunkBlocksData = new BlockType[ChunkData.CountBloks];
+        int index = -1;
+        for (int localZ = 0; localZ < ChunkData.ChunkSize; localZ++)
+        {
+            for (int localY = 0; localY < ChunkData.ChunkSize; localY++)
+            {
+                float worldY = chunkPosition.y + localY;
+
+                for (int localX = 0; localX < ChunkData.ChunkSize; localX++)
                 {
-                    float worldY = chunkPosition.y + localY;
-                    index = localX + localY * ChunkData.ChunkSize + localZ * ChunkData.ChunkSize * ChunkData.ChunkSize;
+                    index++;
+                    float worldHeight = worldHeightXZ[localX, localZ];
 
-
-                    if(worldHeight > 32 && worldHeight - worldY > -1 && worldHeight - worldY < 0)
+                    if (worldHeight > 32 && worldHeight - worldY > -1 && worldHeight - worldY < 0)
                     {
                         chunkBlocksData[index] = BlockType.Snow;
 
@@ -92,12 +105,13 @@ public class TerrainGenerator : MonoBehaviour
                     }
                     else
                     {
+                        CountNotAir--;
                         chunkBlocksData[index] = BlockType.Air;
                     }
                 }
             }
         }
-        return new ChunkData(chunkBlocksData, chunkPosition);
+        return new ChunkData(chunkBlocksData, chunkPosition, CountNotAir);
     }
 
     private float GetHeight(float worldX, float worldZ)
@@ -106,8 +120,10 @@ public class TerrainGenerator : MonoBehaviour
         for (int i = 0; i < Octaves.Length; i++)
         {
             float noise = noiseOctaves[i].GetNoise(worldX, worldZ);
-            height += noise * Octaves[i].Amplitude / 2;
+            height +=  noise * noise * Octaves[i].Amplitude / 2;
         }
         return height + BaseHeight;
     }
 }
+
+

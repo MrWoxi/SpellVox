@@ -159,8 +159,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 567cb2a06a0a64940ada2e417d1ec37c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FireBallData
-  Speed: 60
-  Radius: 10
+  Speed: 600
+  Radius: 200
   Force: 3000
 --- !u!114 &6953524480612732553
 MonoBehaviour:
