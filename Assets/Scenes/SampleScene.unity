@@ -415,6 +415,10 @@ PrefabInstance:
       value: 
       objectReference: {fileID: 1839179117}
     - target: {fileID: 815179737902619871, guid: 756e423245b1b0049b4c8168e6d05359, type: 3}
+      propertyPath: particleManager
+      value: 
+      objectReference: {fileID: 1839179117}
+    - target: {fileID: 815179737902619871, guid: 756e423245b1b0049b4c8168e6d05359, type: 3}
       propertyPath: someStructureField
       value: 
       objectReference: {fileID: 11400000, guid: 9fe8384ebe222ab47a9c514696164a8e, type: 2}

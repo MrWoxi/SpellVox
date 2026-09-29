@@ -13,7 +13,7 @@ public class ChunkManager : MonoBehaviour
 
     public GameObject ChunkPrefab;
     public GameObject MovingObjectPrefab;
-    public TestParticle testParticle;
+    public ParticleManager particleManager;
 
     [SerializeField] private ChunkSpawner chunkSpawner;
 
@@ -64,7 +64,7 @@ public class ChunkManager : MonoBehaviour
         }
 
 
-        testParticle.SpawnParicle(allPositions, allColors, worldHitPoint, worldRadius, Forse);
+        particleManager.SpawnParicle(allPositions, allColors, worldHitPoint, worldRadius, Forse);
         
 
         var renderTasks = new List<Task>();
