@@ -9,6 +9,7 @@ public enum BlockType : byte
     Snow = 3,
     Leaves = 4,
     Wood = 5,
+    Bedrock = 6,
 }
 
 public static class BlockTypeExtensions
@@ -24,6 +25,7 @@ public static class BlockTypeExtensions
             BlockType.Snow => new Vector4(255, 255, 255, 255),
             BlockType.Leaves => new Vector4(0, 125, 44, 255),
             BlockType.Wood => new Vector4(71, 36, 6, 255),
+            BlockType.Bedrock => new Vector4(50, 0, 50, 255),
 
             _ => new Vector4(255, 0, 255, 255),
         };

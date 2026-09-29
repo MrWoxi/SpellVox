@@ -15,6 +15,7 @@ public class TerrainGenerator : MonoBehaviour
     }
     BlockType[] solidChunkVoxelData = new BlockType[ChunkData.CountBloks];
     float SumAmplitude = 0;
+    int MinHeight = -1 * 8 * 32;
     private FastNoiseLite[] noiseOctaves;
 
     public void Awake()
@@ -48,13 +49,13 @@ public class TerrainGenerator : MonoBehaviour
     public ChunkData GenerateChunkData(Vector3Int chunkPosition)
     {
 
-        if (chunkPosition.y  > (SumAmplitude + 1))
+        if (chunkPosition.y  > (SumAmplitude + 1) )
         {
             var ChunkAir = new BlockType[ChunkData.CountBloks];
             return new ChunkData(ChunkAir, chunkPosition, 0);
         }
 
-        if (chunkPosition.y  < (SumAmplitude + 1) * -1)
+        if (chunkPosition.y  < (SumAmplitude + 1) * -1 && chunkPosition.y > MinHeight)
         {
             var solidVoxels = new BlockType[ChunkData.CountBloks];
             Array.Copy(solidChunkVoxelData, solidVoxels, solidChunkVoxelData.Length);
@@ -98,10 +99,14 @@ public class TerrainGenerator : MonoBehaviour
                         chunkBlocksData[index] = BlockType.Grass;
 
                     }
-                    else if (worldY < worldHeight)
+                    else if (worldY < worldHeight && worldY > MinHeight)
                     {
                         chunkBlocksData[index] = BlockType.Stone;
 
+                    }
+                    else if (worldY == MinHeight)
+                    {
+                        chunkBlocksData[index] = BlockType.Bedrock;
                     }
                     else
                     {
