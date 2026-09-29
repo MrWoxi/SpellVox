@@ -569,6 +569,7 @@ public class ChunkRendererAsync : MonoBehaviour
                     index_2 = (ChankWorldPosition.x + x - StartPositionStructure.x) + (ChankWorldPosition.y + y - StartPositionStructure.y) * ChunkDataObject.Size_X + (ChankWorldPosition.z + z - StartPositionStructure.z) * ChunkDataObject.Size_X * ChunkDataObject.Size_Y;
                     if (chunkData.Blocks[index_1] == BlockType.Air)
                     {
+
                         chunkData.Blocks[index_1] = ChunkDataObject.Blocks[index_2];
                         addBlocksCount++;
                     }

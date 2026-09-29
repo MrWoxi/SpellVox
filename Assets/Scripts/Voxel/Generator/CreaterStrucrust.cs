@@ -1,3 +1,5 @@
+using NUnit.Framework;
+using System.Collections.Generic;
 using UnityEngine;
 
 public class TreeCreater : MonoBehaviour
@@ -9,43 +11,38 @@ public class TreeCreater : MonoBehaviour
     public ChunkManager chunkManager;
 
 
-
-    public void GenerateTree()
+    /*public void GenerateTree()
     {
-        Blocks = new BlockType[Size_X * Size_Y * Size_Z];
-        int index;
         int MedianX = Mathf.CeilToInt(Size_X/2);
         int MedianZ = Mathf.CeilToInt(Size_Z / 2);
-        int MaxY = (int)(Mathf.CeilToInt(Size_Z / 2) * 1.5f);
+        int MaxY = Mathf.CeilToInt(Size_Z * 0.75f);
+        int countRay = 6;
+
+        List<(Vector3 startRay, Vector3 endRay)> RayWood = new List<(Vector3 startRay, Vector3 endRay)>();
+        Vector3 Start = new Vector3(MedianX, 0, MedianZ);
+        Vector3 End = new Vector3(MedianX, MaxY, MedianZ);
+        RayWood.Add((Start, End));
 
 
-        for (int y = 0; y < MaxY; y++)
+        Start = new Vector3(MedianX, 0, MedianZ);
+        for(int i  = 0; i < countRay; i++)
         {
-            index = MedianX + y * Size_X + MedianZ * Size_X * Size_Y;
-            Blocks[index] = BlockType.Wood;
+            Start = new Vector3(MedianX, MaxY/2.5f, MedianZ);
+            End = new Vector3(MedianX + Random.Range(-1, 1) * MedianX*0.7f, MaxY, MedianZ + Random.Range(-1, 1) * MedianZ * 0.7f);
+            RayWood.Add((Start, End));
         }
-        int radius = Size_Y - MaxY;
 
-        for (int y = Mathf.FloorToInt(MaxY / 2); y < MaxY + radius; y++)
+        foreach (var pos in RayWood) 
         {
-            for (int x = MedianX - radius; x < MedianX + radius; x++)
-            {
-                for (int z = MedianZ - radius; z < MedianZ + radius; z++)
-                {
-                    index = x + y * Size_X + z * Size_X * Size_Y;
-
-                    if (Blocks[index] != BlockType.Wood)
-                    {
-                        Blocks[index] = BlockType.Leaves;
-                    }
-                }
-            }
+            GenerateRay(pos.endRay, pos.startRay, (Size_X + Size_Y + Size_Z) / (3*9), BlockType.Wood);
         }
-        Create();
 
-    }
+        foreach (var pos in RayWood)
+        {
+            GenerateRay(pos.endRay, pos.startRay, (Size_X + Size_Y + Size_Z) / (3*3) , BlockType.Leaves);
+        }
+    }*/
 
-    [ContextMenu("test AddTestStructure()")]
 
     void Create()
     {
@@ -58,12 +55,7 @@ public class TreeCreater : MonoBehaviour
         chunkManager.AddStructure(position, TreeData);
     }
 
-    public Vector3 endRay;
-    public Vector3 startRay;
-    public float radius;
-
-    [ContextMenu("test AddTestStructure()")]
-    public void GenerateRay()
+    public void GenerateRay(Vector3 endRay, Vector3 startRay, float radius, BlockType blockType)
     {
         Blocks = new BlockType[Size_X * Size_Y * Size_Z];
         int index;
@@ -76,12 +68,14 @@ public class TreeCreater : MonoBehaviour
                 {
                     index = x + y * Size_X + z * Size_X * Size_Y;
                     if (IsIntersectionRay[index])
-                        Blocks[index] = BlockType.Stone;
+                        Blocks[index] = blockType;
                 }
             }
         }
         Create();
 
     }
+
+   
 
 }
