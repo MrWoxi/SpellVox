@@ -13,7 +13,7 @@ public enum BlockType : byte
 
 public static class BlockTypeExtensions
 {
-    public static Vector4 GetColor(BlockType type)
+    public static Vector4 GetColor(this BlockType type)
     {
         return type switch
         {

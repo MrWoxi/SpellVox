@@ -4,7 +4,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using UnityEngine;
 using static Index;
-
+using static BlockTypeExtensions;
 [RequireComponent(typeof(MeshFilter), typeof(MeshRenderer), typeof(MeshCollider))]
 public class ChunkRendererAsync : MonoBehaviour
 {
@@ -349,30 +349,34 @@ public class ChunkRendererAsync : MonoBehaviour
         tris.Add(vertexCount - 1);
         tris.Add(vertexCount - 2);
     }
-    public async Task DeleteBlocksAsync(Vector3 worldHitPoint, float worldRadius)
+    public async Task<(Vector3[] position, Vector4[] Collor, int countBloks)> DeleteBlocksAsync(Vector3 worldHitPoint, float worldRadius)
     {
-        if (chunkData.ActiveBlockCount == 0) return;
+        if (chunkData.ActiveBlockCount == 0) return (Array.Empty<Vector3>(), Array.Empty<Vector4>(), 0);
 
         Vector3 localPoint = transform.InverseTransformPoint(worldHitPoint);
-        await _semaphore.WaitAsync(); 
+        await _semaphore.WaitAsync();
         try
         {
-            await Task.Run(() =>{
+            return await Task.Run(() =>
+            {
+                Vector3Int centerBlocksIndex = Vector3Int.FloorToInt(localPoint);
+                int radius = Mathf.CeilToInt(worldRadius);
 
-            Vector3Int centerBlocksIndex = Vector3Int.FloorToInt(localPoint);
-            int radius = Mathf.CeilToInt(worldRadius);
+                int minX = Mathf.Max(0, centerBlocksIndex.x - radius);
+                int maxX = Mathf.Min(ChunkData.ChunkSize - 1, centerBlocksIndex.x + radius);
 
-            int minX = Mathf.Max(0, centerBlocksIndex.x - radius);
-            int maxX = Mathf.Min(ChunkData.ChunkSize - 1, centerBlocksIndex.x + radius);
+                int minY = Mathf.Max(0, centerBlocksIndex.y - radius);
+                int maxY = Mathf.Min(ChunkData.ChunkSize - 1, centerBlocksIndex.y + radius);
 
-            int minY = Mathf.Max(0, centerBlocksIndex.y - radius);
-            int maxY = Mathf.Min(ChunkData.ChunkSize - 1, centerBlocksIndex.y + radius);
+                int minZ = Mathf.Max(0, centerBlocksIndex.z - radius);
+                int maxZ = Mathf.Min(ChunkData.ChunkSize - 1, centerBlocksIndex.z + radius);
 
-            int minZ = Mathf.Max(0, centerBlocksIndex.z - radius);
-            int maxZ = Mathf.Min(ChunkData.ChunkSize - 1, centerBlocksIndex.z + radius);
-
-            int deleted = 0;
-            int index;
+                int deleted = 0;
+                int index;
+                int SizeResult = (maxX - minX + 1) * (maxY - minY + 1) * (maxZ - minZ + 1);
+                var positions = new Vector3[SizeResult];
+                var colors = new Vector4[SizeResult];
+                int indexResult = 0;
                 for (int z = minZ; z <= maxZ; z++)
                 {
                     for (int y = minY; y <= maxY; y++)
@@ -380,7 +384,6 @@ public class ChunkRendererAsync : MonoBehaviour
 
                         for (int x = minX; x <= maxX; x++)
                         {
-
                             if (x < 0 || x >= ChunkData.ChunkSize ||
                                 y < 0 || y >= ChunkData.ChunkSize ||
                                 z < 0 || z >= ChunkData.ChunkSize)
@@ -388,15 +391,19 @@ public class ChunkRendererAsync : MonoBehaviour
                                 continue;
                             }
 
-                            
-                            if (IntersectionFigure.IsIntersectionShereAndBlock(new Vector3Int(x,y,z) + chunkData.ChunkPosition, worldHitPoint, worldRadius))
+                            if (IntersectionFigure.IsIntersectionShereAndBlock(new Vector3Int(x, y, z) + chunkData.ChunkPosition, worldHitPoint, worldRadius))
                             {
-                                index = GetIndex(x, y , z);
+                                index = GetIndex(x, y, z);
+
                                 if (chunkData.Blocks[index] != BlockType.Air)
                                 {
+
+                                    positions[indexResult] = new Vector3(x, y, z) + chunkData.ChunkPosition + new Vector3(0.5f, 0.5f, 0.5f);
+                                    colors[indexResult] = chunkData.Blocks[index].GetColor() / 255f;
+                                    indexResult++;
+
                                     chunkData.Blocks[index] = BlockType.Air;
                                     deleted++;
-
                                 }
 
                             }
@@ -404,16 +411,16 @@ public class ChunkRendererAsync : MonoBehaviour
                         }
                     }
                 }
-            chunkData.ActiveBlockCount -= deleted;
-        });
-            return;
+                chunkData.ActiveBlockCount -= deleted;
+                return (positions, colors, indexResult);
+            });
         }
         finally
         {
             _semaphore.Release();
         }
     }
-    
+
     public async Task BuildBlocksAsync(Vector3 worldHitPoint, float worldRadius)
     {
         if(chunkData.ActiveBlockCount == ChunkData.CountBloks) return;

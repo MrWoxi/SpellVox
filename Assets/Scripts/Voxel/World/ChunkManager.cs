@@ -13,10 +13,11 @@ public class ChunkManager : MonoBehaviour
 
     public GameObject ChunkPrefab;
     public GameObject MovingObjectPrefab;
+    public TestParticle testParticle;
 
     [SerializeField] private ChunkSpawner chunkSpawner;
 
-    public async Task DestroyBlocksInChunks(float worldRadius, Vector3 worldHitPoint)
+    public async Task DestroyBlocksInChunks(float worldRadius, Vector3 worldHitPoint, float Forse)
     {
         Vector3Int centerChunk = Vector3Int.FloorToInt(worldHitPoint);
         int chunkRadius = Mathf.CeilToInt(worldRadius);
@@ -38,12 +39,33 @@ public class ChunkManager : MonoBehaviour
             }
         }
 
-        var deleteTasks = new List<Task>();
+        var deleteTasks = new List<Task<(Vector3[] position, Vector4[] Collor, int countBloks)>>();
         foreach (GameObject chunk in Chunks)
         {
             deleteTasks.Add(chunk.GetComponent<ChunkRendererAsync>().DeleteBlocksAsync(worldHitPoint , worldRadius));
         }
-        await Task.WhenAll(deleteTasks);
+        
+
+        var results = await Task.WhenAll(deleteTasks);
+
+        int total = 0;
+        for (int i = 0; i < results.Length; i++)
+            total += results[i].countBloks;
+
+
+        var allPositions = new Vector3[total];
+        var allColors = new Vector4[total];
+        int offset = 0;
+        for (int i = 0; i < results.Length; i++)
+        {
+            Array.Copy(results[i].position, 0, allPositions, offset, results[i].countBloks);
+            Array.Copy(results[i].Collor, 0, allColors, offset, results[i].countBloks);
+            offset += results[i].countBloks;
+        }
+
+
+        testParticle.SpawnParicle(allPositions, allColors, worldHitPoint, worldRadius, Forse);
+        
 
         var renderTasks = new List<Task>();
         foreach(GameObject chunk in Chunks)
