@@ -3,9 +3,8 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using UnityEngine;
-using UnityEngine.Audio;
-using UnityEngine.Rendering;
-
+using static Index;
+using static BlockTypeExtensions;
 [RequireComponent(typeof(MeshFilter), typeof(MeshRenderer), typeof(MeshCollider))]
 public class ChunkRendererAsync : MonoBehaviour
 {
@@ -44,7 +43,7 @@ public class ChunkRendererAsync : MonoBehaviour
     private void Start()
     {
         CacheNeighborChunks();
-        CountActiveVoxels();
+        CountActiveBlocks();
     }
     private static readonly Vector3Int[] Directions = {
     new Vector3Int( 1, 0, 0), new Vector3Int(-1, 0, 0),
@@ -57,9 +56,9 @@ public class ChunkRendererAsync : MonoBehaviour
         foreach (Vector3Int position in Directions)
         {
             Vector3Int neighborOffset = center + position;
-            Vector3Int worldChunkPosition = chunkData.ChunkPosition + position;
+            Vector3Int worldChunkPosition = chunkData.ChunkPosition + position * ChunkData.ChunkSize;
 
-            if (parentChunks.ChunkDatas.TryGetValue(worldChunkPosition, out ChunkData neighborChunkData))
+            if (parentChunks.ChunksData.TryGetValue(worldChunkPosition, out ChunkData neighborChunkData))
             {
                 neighborChunkDatas[neighborOffset.x, neighborOffset.y, neighborOffset.z] = neighborChunkData;
             }
@@ -69,45 +68,32 @@ public class ChunkRendererAsync : MonoBehaviour
             }
         }
     }
-    private void CountActiveVoxels()
+    private void CountActiveBlocks()
     {
-        if(chunkData.Voxels == null)
+        if(chunkData.ActiveBlockCount != -1) return;
+        
+
+        chunkData.ActiveBlockCount = 0;
+        for (int i = 0; i < ChunkData.CountBloks; i++)
         {
-            chunkData.ActiveVoxelCount = 0;
-            return;
-        }
-        chunkData.ActiveVoxelCount = 0;
-        for (int x = 0; x < ChunkData.ChunkSize; x++)
-        {
-            for (int y = 0; y < ChunkData.ChunkSize; y++)
+            if (chunkData.Blocks[i] != BlockType.Air)
             {
-                for (int z = 0; z < ChunkData.ChunkSize; z++)
-                {
-                    if (chunkData.Voxels[x, y, z] != BlockType.Air)
-                        chunkData.ActiveVoxelCount += 1;
-                }
+                chunkData.ActiveBlockCount++;
             }
         }
-        if(chunkData.ActiveVoxelCount == 0)
-        {
-            chunkData.Voxels = null;
-        }
+
     }
 
     
 
     public async Task RenderingMeshAsync()
     {
-        if (chunkData.Voxels == null)
-        {
-            return;
-        }
         CacheNeighborChunks();
         await _semaphore.WaitAsync();
         try
         {
             ChunkMeshData data = await Task.Run(() => GenerateMeshData());
-            ApplyMeshData(data); // ApplyMeshData выполняется в главном потоке!
+            ApplyMeshData(data); 
         }
         finally
         {
@@ -118,32 +104,36 @@ public class ChunkRendererAsync : MonoBehaviour
     private ChunkMeshData GenerateMeshData()
     {
 
-        List<Vector3> uv3s = new List<Vector3>();
+        List<Vector4> uv3s = new List<Vector4>();
         var verts = new List<Vector3>();
         var tris = new List<int>();
         var uvs = new List<Vector2>();
-        int activeVoxels = 0;
+        int activeBlocks = 0;
 
-        if (chunkData.Voxels == null)
+        if (chunkData.ActiveBlockCount == 0)
         {
             return new ChunkMeshData();
         }
-
-        for (int x = 0; x < ChunkData.ChunkSize; x++)
+        int index = -1;
+        for (int z = 0; z < ChunkData.ChunkSize; z++)
         {
             for (int y = 0; y < ChunkData.ChunkSize; y++)
             {
-                for (int z = 0; z < ChunkData.ChunkSize; z++)
+                for (int x = 0; x < ChunkData.ChunkSize; x++)
                 {
-                    if (chunkData.Voxels[x, y, z] == BlockType.Air) { continue; }
-                    activeVoxels++;
+                    index++;
+                    if (chunkData.Blocks[index] == BlockType.Air) { continue; }
+
                     Vector3Int position = new Vector3Int(x, y, z);
-                    if (GetVoxelAtPosition(position + Right) == BlockType.Air) GenerateSideX_Right(position, verts, tris, uvs, uv3s, chunkData.Voxels[x, y, z]);
-                    if (GetVoxelAtPosition(position + Left) == BlockType.Air) GenerateSideX_Left(position, verts, tris, uvs, uv3s, chunkData.Voxels[x, y, z]);
-                    if (GetVoxelAtPosition(position + Up) == BlockType.Air) GenerateSideY_Up(position, verts, tris, uvs, uv3s, chunkData.Voxels[x, y, z]);
-                    if (GetVoxelAtPosition(position + Down) == BlockType.Air) GenerateSideY_Down(position, verts, tris, uvs, uv3s, chunkData.Voxels[x, y, z]);
-                    if (GetVoxelAtPosition(position + Forward) == BlockType.Air) GenerateSideZ_Forward(position, verts, tris, uvs, uv3s, chunkData.Voxels[x, y, z]);
-                    if (GetVoxelAtPosition(position + Back) == BlockType.Air) GenerateSideZ_Back(position, verts, tris, uvs, uv3s, chunkData.Voxels[x, y, z]);
+                    if (GetBlocksAtPosition(position + Right) == BlockType.Air) GenerateSideX_Right(position, verts, tris, uvs, uv3s, chunkData.Blocks[index]);
+                    if (GetBlocksAtPosition(position + Left) == BlockType.Air) GenerateSideX_Left(position, verts, tris, uvs, uv3s, chunkData.Blocks[index]);
+                    if (GetBlocksAtPosition(position + Up) == BlockType.Air) GenerateSideY_Up(position, verts, tris, uvs, uv3s, chunkData.Blocks[index]);
+                    if (GetBlocksAtPosition(position + Down) == BlockType.Air) GenerateSideY_Down(position, verts, tris, uvs, uv3s, chunkData.Blocks[index]);
+                    if (GetBlocksAtPosition(position + Forward) == BlockType.Air) GenerateSideZ_Forward(position, verts, tris, uvs, uv3s, chunkData.Blocks[index]);
+                    if (GetBlocksAtPosition(position + Back) == BlockType.Air) GenerateSideZ_Back(position, verts, tris, uvs, uv3s, chunkData.Blocks[index]);
+
+                    activeBlocks++;
+
                 }
             }
         }
@@ -151,7 +141,7 @@ public class ChunkRendererAsync : MonoBehaviour
         chunkMeshData.Vertices = verts.ToArray();
         chunkMeshData.Triangles = tris.ToArray();
         chunkMeshData.UVs = uvs.ToArray();
-        chunkMeshData.ActiveVoxelCount = activeVoxels;
+        chunkMeshData.ActiveBlockCount = activeBlocks;
         chunkMeshData.UV3s = uv3s.ToArray();
 
         return chunkMeshData;
@@ -169,13 +159,8 @@ public class ChunkRendererAsync : MonoBehaviour
     }
     private void ApplyMeshData(ChunkMeshData data)
     {
-        if(chunkData.Voxels == null)
-        {
-            DisableChunk();
-            return;
-        }
 
-        if (data.ActiveVoxelCount <= 0 || data.Triangles.Length <= 0)
+        if (data.ActiveBlockCount <= 0 || data.Triangles.Length <= 0)
         {
             DisableChunk();
             return;
@@ -192,8 +177,7 @@ public class ChunkRendererAsync : MonoBehaviour
         chunkMesh.RecalculateNormals();
         chunkMesh.bounds = new Bounds(
             ChunkData.ChunkSizeVector / 2,
-            ChunkData.ChunkSizeVector
-            );
+            ChunkData.ChunkSizeVector);
         meshCollider.sharedMesh = chunkMesh;
         meshFilter.mesh = chunkMesh;
 
@@ -201,149 +185,149 @@ public class ChunkRendererAsync : MonoBehaviour
 
 
 
-    private BlockType GetVoxelAtPosition(Vector3Int voxelPosition)
+    private BlockType GetBlocksAtPosition(Vector3Int BlocksPosition)
     {
-        if(chunkData.Voxels == null)
+        int index = GetIndex(BlocksPosition);
+
+        if (BlocksPosition.x >= 0 && BlocksPosition.x < ChunkData.ChunkSize &&
+           BlocksPosition.y >= 0 && BlocksPosition.y < ChunkData.ChunkSize &&
+           BlocksPosition.z >= 0 && BlocksPosition.z < ChunkData.ChunkSize)
         {
-            return BlockType.Grass;
-        }
-        if (voxelPosition.x >= 0 && voxelPosition.x < ChunkData.ChunkSize &&
-           voxelPosition.y >= 0 && voxelPosition.y < ChunkData.ChunkSize &&
-           voxelPosition.z >= 0 && voxelPosition.z < ChunkData.ChunkSize)
-        {
-            return chunkData.Voxels[voxelPosition.x, voxelPosition.y, voxelPosition.z];
+
+            return chunkData.Blocks[index];
         }
         else
         {
             Vector3Int neighborOffset = new Vector3Int(1, 1, 1);
-            if (voxelPosition.x < 0)
+            if (BlocksPosition.x < 0)
             {
                 neighborOffset.x--;
-                voxelPosition.x += ChunkData.ChunkSize;
+                BlocksPosition.x += ChunkData.ChunkSize;
             }
-            else if (voxelPosition.x >= ChunkData.ChunkSize)
+            else if (BlocksPosition.x >= ChunkData.ChunkSize)
             {
                 neighborOffset.x++;
-                voxelPosition.x -= ChunkData.ChunkSize;
+                BlocksPosition.x -= ChunkData.ChunkSize;
             }
-            else if (voxelPosition.y < 0)
+            else if (BlocksPosition.y < 0)
             {
                 neighborOffset.y--;
-                voxelPosition.y += ChunkData.ChunkSize;
+                BlocksPosition.y += ChunkData.ChunkSize;
             }
-            else if (voxelPosition.y >= ChunkData.ChunkSize)
+            else if (BlocksPosition.y >= ChunkData.ChunkSize)
             {
                 neighborOffset.y++;
-                voxelPosition.y -= ChunkData.ChunkSize;
+                BlocksPosition.y -= ChunkData.ChunkSize;
             }
-            else if (voxelPosition.z < 0)
+            else if (BlocksPosition.z < 0)
             {
                 neighborOffset.z--;
-                voxelPosition.z += ChunkData.ChunkSize;
+                BlocksPosition.z += ChunkData.ChunkSize;
 
             }
-            else if (voxelPosition.z >= ChunkData.ChunkSize)
+            else if (BlocksPosition.z >= ChunkData.ChunkSize)
             {
                 neighborOffset.z++;
-                voxelPosition.z -= ChunkData.ChunkSize;
+                BlocksPosition.z -= ChunkData.ChunkSize;
             }
-
             var neighbor = neighborChunkDatas[neighborOffset.x, neighborOffset.y, neighborOffset.z];
+            int neighborIndex = GetIndex(BlocksPosition);
 
-            if (neighbor != null && neighbor.Voxels != null)
+            if (neighbor != null)
             {
-                return neighbor.Voxels[voxelPosition.x, voxelPosition.y, voxelPosition.z];
+                return neighbor.Blocks[neighborIndex];
             }
+         
 
             return BlockType.Grass;
         }
     }
 
 
-    private void GenerateSideZ_Back(Vector3Int voxelPosition, List<Vector3> verts, List<int> tris, List<Vector2> uvs, List<Vector3> uv3s, BlockType blockType)
+    private void GenerateSideZ_Back(Vector3Int BlocksPosition, List<Vector3> verts, List<int> tris, List<Vector2> uvs, List<Vector4> uv3s, BlockType blockType)
     {
-        float index = (float)blockType;
-        uv3s.Add(new Vector3(index, 0f, 0f));
-        uv3s.Add(new Vector3(index, 0f, 0f));
-        uv3s.Add(new Vector3(index, 0f, 0f));
-        uv3s.Add(new Vector3(index, 0f, 0f));
+        float index = (float)blockType;  Vector4 color = BlockTypeExtensions.GetColor(blockType);
+        uv3s.Add(color);
+        uv3s.Add(color);
+        uv3s.Add(color);
+        uv3s.Add(color);
 
-        verts.Add((new Vector3(0, 0, 0) + voxelPosition) * ChunkData.VoxelScale);
-        verts.Add((new Vector3(0, 1, 0) + voxelPosition) * ChunkData.VoxelScale);
-        verts.Add((new Vector3(1, 0, 0) + voxelPosition) * ChunkData.VoxelScale);
-        verts.Add((new Vector3(1, 1, 0) + voxelPosition) * ChunkData.VoxelScale);
+        verts.Add((new Vector3(0, 0, 0) + BlocksPosition));
+        verts.Add((new Vector3(0, 1, 0) + BlocksPosition));
+        verts.Add((new Vector3(1, 0, 0) + BlocksPosition));
+        verts.Add((new Vector3(1, 1, 0) + BlocksPosition));
 
         AddQuadTriangles(verts, tris, uvs);
     }
-    private void GenerateSideZ_Forward(Vector3Int voxelPosition, List<Vector3> verts, List<int> tris, List<Vector2> uvs, List<Vector3> uv3s, BlockType blockType)
+    private void GenerateSideZ_Forward(Vector3Int BlocksPosition, List<Vector3> verts, List<int> tris, List<Vector2> uvs, List<Vector4> uv3s, BlockType blockType)
     {
-        float index = (float)blockType;
-        uv3s.Add(new Vector3(index, 0f, 0f));
-        uv3s.Add(new Vector3(index, 0f, 0f));
-        uv3s.Add(new Vector3(index, 0f, 0f));
-        uv3s.Add(new Vector3(index, 0f, 0f));
+        float index = (float)blockType; Vector4 color = BlockTypeExtensions.GetColor(blockType);
+        uv3s.Add(color);
+        uv3s.Add(color);
+        uv3s.Add(color);
+        uv3s.Add(color);
 
-        verts.Add((new Vector3(0, 0, 1) + voxelPosition) * ChunkData.VoxelScale);
-        verts.Add((new Vector3(1, 0, 1) + voxelPosition) * ChunkData.VoxelScale);
-        verts.Add((new Vector3(0, 1, 1) + voxelPosition) * ChunkData.VoxelScale);
-        verts.Add((new Vector3(1, 1, 1) + voxelPosition) * ChunkData.VoxelScale);
+        verts.Add((new Vector3(0, 0, 1) + BlocksPosition) );
+        verts.Add((new Vector3(1, 0, 1) + BlocksPosition) );
+        verts.Add((new Vector3(0, 1, 1) + BlocksPosition) );
+        verts.Add((new Vector3(1, 1, 1) + BlocksPosition) );
         AddQuadTriangles(verts, tris, uvs);
     }
 
-    private void GenerateSideX_Left(Vector3Int voxelPosition, List<Vector3> verts, List<int> tris, List<Vector2> uvs, List<Vector3> uv3s, BlockType blockType)
+    private void GenerateSideX_Left(Vector3Int BlocksPosition, List<Vector3> verts, List<int> tris, List<Vector2> uvs, List<Vector4> uv3s, BlockType blockType)
     {
-        float index = (float)blockType;
-        uv3s.Add(new Vector3(index, 0f, 0f));
-        uv3s.Add(new Vector3(index, 0f, 0f));
-        uv3s.Add(new Vector3(index, 0f, 0f));
-        uv3s.Add(new Vector3(index, 0f, 0f));
-        verts.Add((new Vector3(0, 0, 0) + voxelPosition) * ChunkData.VoxelScale);
-        verts.Add((new Vector3(0, 0, 1) + voxelPosition) * ChunkData.VoxelScale);
-        verts.Add((new Vector3(0, 1, 0) + voxelPosition) * ChunkData.VoxelScale);
-        verts.Add((new Vector3(0, 1, 1) + voxelPosition) * ChunkData.VoxelScale);
+        float index = (float)blockType; Vector4 color = BlockTypeExtensions.GetColor(blockType);
+        uv3s.Add(color);
+        uv3s.Add(color);
+        uv3s.Add(color);
+        uv3s.Add(color);
+        verts.Add((new Vector3(0, 0, 0) + BlocksPosition) );
+        verts.Add((new Vector3(0, 0, 1) + BlocksPosition) );
+        verts.Add((new Vector3(0, 1, 0) + BlocksPosition) );
+        verts.Add((new Vector3(0, 1, 1) + BlocksPosition) );
 
         AddQuadTriangles(verts, tris, uvs);
     }
-    private void GenerateSideX_Right(Vector3Int voxelPosition, List<Vector3> verts, List<int> tris, List<Vector2> uvs, List<Vector3> uv3s, BlockType blockType)
+    private void GenerateSideX_Right(Vector3Int BlocksPosition, List<Vector3> verts, List<int> tris, List<Vector2> uvs, List<Vector4> uv3s, BlockType blockType)
     {
-        float index = (float)blockType;
-        uv3s.Add(new Vector3(index, 0f, 0f));
-        uv3s.Add(new Vector3(index, 0f, 0f));
-        uv3s.Add(new Vector3(index, 0f, 0f));
-        uv3s.Add(new Vector3(index, 0f, 0f));
-        verts.Add((new Vector3(1, 0, 0) + voxelPosition) * ChunkData.VoxelScale);
-        verts.Add((new Vector3(1, 1, 0) + voxelPosition) * ChunkData.VoxelScale);
-        verts.Add((new Vector3(1, 0, 1) + voxelPosition) * ChunkData.VoxelScale);
-        verts.Add((new Vector3(1, 1, 1) + voxelPosition) * ChunkData.VoxelScale);
+        float index = (float)blockType; Vector4 color = BlockTypeExtensions.GetColor(blockType);
+        uv3s.Add(color);
+        uv3s.Add(color);
+        uv3s.Add(color);
+        uv3s.Add(color);
+        verts.Add((new Vector3(1, 0, 0) + BlocksPosition) );
+        verts.Add((new Vector3(1, 1, 0) + BlocksPosition) );
+        verts.Add((new Vector3(1, 0, 1) + BlocksPosition) );
+        verts.Add((new Vector3(1, 1, 1) + BlocksPosition) );
 
         AddQuadTriangles(verts, tris, uvs);
     }
 
-    private void GenerateSideY_Down(Vector3Int voxelPosition, List<Vector3> verts, List<int> tris, List<Vector2> uvs, List<Vector3> uv3s, BlockType blockType)
+    private void GenerateSideY_Down(Vector3Int BlocksPosition, List<Vector3> verts, List<int> tris, List<Vector2> uvs, List<Vector4> uv3s, BlockType blockType)
     {
-        float index = (float)blockType;
-        uv3s.Add(new Vector3(index, 0f, 0f));
-        uv3s.Add(new Vector3(index, 0f, 0f));
-        uv3s.Add(new Vector3(index, 0f, 0f));
-        uv3s.Add(new Vector3(index, 0f, 0f));
-        verts.Add((new Vector3(0, 0, 0) + voxelPosition) * ChunkData.VoxelScale);
-        verts.Add((new Vector3(1, 0, 0) + voxelPosition) * ChunkData.VoxelScale);
-        verts.Add((new Vector3(0, 0, 1) + voxelPosition) * ChunkData.VoxelScale);
-        verts.Add((new Vector3(1, 0, 1) + voxelPosition) * ChunkData.VoxelScale);
+        float index = (float)blockType; Vector4 color = BlockTypeExtensions.GetColor(blockType);
+        uv3s.Add(color);
+        uv3s.Add(color);
+        uv3s.Add(color);
+        uv3s.Add(color);
+        verts.Add((new Vector3(0, 0, 0) + BlocksPosition) );
+        verts.Add((new Vector3(1, 0, 0) + BlocksPosition) );
+        verts.Add((new Vector3(0, 0, 1) + BlocksPosition) );
+        verts.Add((new Vector3(1, 0, 1) + BlocksPosition) );
 
         AddQuadTriangles(verts, tris, uvs);
     }
-    private void GenerateSideY_Up(Vector3Int voxelPosition, List<Vector3> verts, List<int> tris, List<Vector2> uvs, List<Vector3> uv3s, BlockType blockType)
+    private void GenerateSideY_Up(Vector3Int BlocksPosition, List<Vector3> verts, List<int> tris, List<Vector2> uvs, List<Vector4> uv3s, BlockType blockType)
     {
-        float index = (float)blockType;
-        uv3s.Add(new Vector3(index, 0f, 0f));
-        uv3s.Add(new Vector3(index, 0f, 0f));
-        uv3s.Add(new Vector3(index, 0f, 0f));
-        uv3s.Add(new Vector3(index, 0f, 0f));
-        verts.Add((new Vector3(0, 1, 0) + voxelPosition) * ChunkData.VoxelScale);
-        verts.Add((new Vector3(0, 1, 1) + voxelPosition) * ChunkData.VoxelScale);
-        verts.Add((new Vector3(1, 1, 0) + voxelPosition) * ChunkData.VoxelScale);
-        verts.Add((new Vector3(1, 1, 1) + voxelPosition) * ChunkData.VoxelScale);
+        float index = (float)blockType; Vector4 color = BlockTypeExtensions.GetColor(blockType);
+        uv3s.Add(color);
+        uv3s.Add(color);
+        uv3s.Add(color);
+        uv3s.Add(color);
+        verts.Add((new Vector3(0, 1, 0) + BlocksPosition) );
+        verts.Add((new Vector3(0, 1, 1) + BlocksPosition) );
+        verts.Add((new Vector3(1, 1, 0) + BlocksPosition) );
+        verts.Add((new Vector3(1, 1, 1) + BlocksPosition) );
 
         AddQuadTriangles(verts, tris, uvs);
     }
@@ -365,175 +349,40 @@ public class ChunkRendererAsync : MonoBehaviour
         tris.Add(vertexCount - 1);
         tris.Add(vertexCount - 2);
     }
-    public async Task DeleteBlocksAsync(Vector3 worldHitPoint, float worldRadius)
+    public async Task<(Vector3[] position, Vector4[] Collor, int countBloks)> DeleteBlocksAsync(Vector3 worldHitPoint, float worldRadius)
     {
-        if (chunkData.Voxels == null)
-        {
-            return;
-        }
-        Vector3 localPoint = transform.InverseTransformPoint(worldHitPoint);
-        await _semaphore.WaitAsync(); 
-        try
-        {
-            BlockType[,,] returnVoxel = await Task.Run(() =>
-        {
-            BlockType[,,] returnVoxel = new BlockType[ChunkData.ChunkSize, ChunkData.ChunkSize, ChunkData.ChunkSize];
-
-
-            Vector3Int centerVoxelIndex = Vector3Int.FloorToInt(localPoint / ChunkData.VoxelScale);
-            int radius = Mathf.CeilToInt(worldRadius / ChunkData.VoxelScale);
-
-            float sqrRadius = radius * radius;
-
-
-            int minX = Mathf.Max(0, centerVoxelIndex.x - radius);
-            int maxX = Mathf.Min(ChunkData.ChunkSize - 1, centerVoxelIndex.x + radius);
-
-            int minY = Mathf.Max(0, centerVoxelIndex.y - radius);
-            int maxY = Mathf.Min(ChunkData.ChunkSize - 1, centerVoxelIndex.y + radius);
-
-            int minZ = Mathf.Max(0, centerVoxelIndex.z - radius);
-            int maxZ = Mathf.Min(ChunkData.ChunkSize - 1, centerVoxelIndex.z + radius);
-
-            int deleted = 0;
-            for (int x = minX; x <= maxX; x++)
-            {
-                for (int y = minY; y <= maxY; y++)
-                {
-                    for (int z = minZ; z <= maxZ; z++)
-                    {
-                        if (x < 0 || x >= ChunkData.ChunkSize ||
-                            y < 0 || y >= ChunkData.ChunkSize ||
-                            z < 0 || z >= ChunkData.ChunkSize)
-                        {
-                            continue;
-                        }
-
-                        int dx = x - centerVoxelIndex.x;
-                        int dy = y - centerVoxelIndex.y;
-                        int dz = z - centerVoxelIndex.z;
-
-                        if (dx * dx + dy * dy + dz * dz <= sqrRadius)
-                        {
-                            if (chunkData.Voxels[x, y, z] != BlockType.Air)
-                            {
-                                returnVoxel[x, y, z] = chunkData.Voxels[x, y, z];
-                                chunkData.Voxels[x, y, z] = BlockType.Air;
-                                deleted++;
-
-                            }
-
-                        }
-
-                    }
-                }
-            }
-            chunkData.ActiveVoxelCount -= deleted;
-            return returnVoxel;
-        });
-            return;
-        }
-        finally
-        {
-            _semaphore.Release();
-        }
-    }
-    public async void DeleteBlocksAsyncRandom(Vector3 worldHitPoint, float worldRadius, int min, int max)
-    {
-        if(chunkData.Voxels == null)
-        {
-            return;
-        }
-        Dictionary<Vector3, BlockType> returnVoxel = new Dictionary<Vector3, BlockType>();
-        Vector3 localPoint = transform.InverseTransformPoint(worldHitPoint);
-        Vector3Int chunkSize = new Vector3Int(ChunkData.ChunkSize, ChunkData.ChunkSize, ChunkData.ChunkSize);
-        System.Random random = new System.Random();
-        await Task.Run(() =>
-        {
-            Vector3Int centerVoxelIndex = Vector3Int.CeilToInt(localPoint / ChunkData.VoxelScale);
-            int radius = (int)(worldRadius / ChunkData.VoxelScale);
-
-            List<Vector3> deletedVoxelWorldPositions = new List<Vector3>();
-            float sqrRadius = radius * radius;
-
-            int min = Mathf.Max(0, centerVoxelIndex.x - radius);
-            int max = Mathf.Min(ChunkData.ChunkSize - 1, centerVoxelIndex.x + radius);
-
-
-
-            for (int x = max; x <= max; x++)
-            {
-                for (int y = max; y <= max; y++)
-                {
-                    for (int z = max; z <= max; z++)
-                    {
-                        if (x < 0 || x >= ChunkData.ChunkSize ||
-                            y < 0 || y >= ChunkData.ChunkSize ||
-                            z < 0 || z >= ChunkData.ChunkSize)
-                        {
-                            continue;
-                        }
-
-                        int dx = x - centerVoxelIndex.x + random.Next(min, max);
-                        int dy = y - centerVoxelIndex.y + random.Next(min, max);
-                        int dz = z - centerVoxelIndex.z + random.Next(min, max);
-
-                        if (dx * dx + dy * dy + dz * dz <= sqrRadius)
-                        {
-                            if (chunkData.Voxels[x, y, z] != BlockType.Air)
-                            {
-                                Vector3 voxelPosition = localPoint + new Vector3(x, y, z) * ChunkData.VoxelScale;
-                                returnVoxel[voxelPosition] = chunkData.Voxels[x, y, z];
-                                chunkData.Voxels[x, y, z] = BlockType.Air;
-                                chunkData.ActiveVoxelCount -= 1;
-                                //deletedVoxelWorldPositions.Add(ConvertIndexToWorldCoordinat(new Vector3(x, y, z)));
-
-                            }
-
-                        }
-
-                    }
-                }
-            }
-
-        });
-    }
-    public async Task BuildBlocksAsync(Vector3 worldHitPoint, float worldRadius)
-    {
-        if (chunkData.Voxels == null)
-        {
-            chunkData.Voxels = new BlockType[ChunkData.ChunkSize, ChunkData.ChunkSize, ChunkData.ChunkSize];
-        }
+        if (chunkData.ActiveBlockCount == 0) return (Array.Empty<Vector3>(), Array.Empty<Vector4>(), 0);
 
         Vector3 localPoint = transform.InverseTransformPoint(worldHitPoint);
         await _semaphore.WaitAsync();
         try
         {
-            BlockType[,,] returnVoxel = await Task.Run(() =>
+            return await Task.Run(() =>
             {
-                BlockType[,,] returnVoxel = new BlockType[ChunkData.ChunkSize, ChunkData.ChunkSize, ChunkData.ChunkSize];
+                Vector3Int centerBlocksIndex = Vector3Int.FloorToInt(localPoint);
+                int radius = Mathf.CeilToInt(worldRadius);
 
-                Vector3Int centerVoxelIndex = Vector3Int.FloorToInt(localPoint / ChunkData.VoxelScale);
-                int radius = Mathf.CeilToInt(worldRadius / ChunkData.VoxelScale);
+                int minX = Mathf.Max(0, centerBlocksIndex.x - radius);
+                int maxX = Mathf.Min(ChunkData.ChunkSize - 1, centerBlocksIndex.x + radius);
 
-                float sqrRadius = radius * radius;
+                int minY = Mathf.Max(0, centerBlocksIndex.y - radius);
+                int maxY = Mathf.Min(ChunkData.ChunkSize - 1, centerBlocksIndex.y + radius);
 
-
-                int minX = Mathf.Max(0, centerVoxelIndex.x - radius);
-                int maxX = Mathf.Min(ChunkData.ChunkSize - 1, centerVoxelIndex.x + radius);
-
-                int minY = Mathf.Max(0, centerVoxelIndex.y - radius);
-                int maxY = Mathf.Min(ChunkData.ChunkSize - 1, centerVoxelIndex.y + radius);
-
-                int minZ = Mathf.Max(0, centerVoxelIndex.z - radius);
-                int maxZ = Mathf.Min(ChunkData.ChunkSize - 1, centerVoxelIndex.z + radius);
+                int minZ = Mathf.Max(0, centerBlocksIndex.z - radius);
+                int maxZ = Mathf.Min(ChunkData.ChunkSize - 1, centerBlocksIndex.z + radius);
 
                 int deleted = 0;
-                for (int x = minX; x <= maxX; x++)
+                int index;
+                int SizeResult = (maxX - minX + 1) * (maxY - minY + 1) * (maxZ - minZ + 1);
+                var positions = new Vector3[SizeResult];
+                var colors = new Vector4[SizeResult];
+                int indexResult = 0;
+                for (int z = minZ; z <= maxZ; z++)
                 {
                     for (int y = minY; y <= maxY; y++)
                     {
-                        for (int z = minZ; z <= maxZ; z++)
+
+                        for (int x = minX; x <= maxX; x++)
                         {
                             if (x < 0 || x >= ChunkData.ChunkSize ||
                                 y < 0 || y >= ChunkData.ChunkSize ||
@@ -542,17 +391,19 @@ public class ChunkRendererAsync : MonoBehaviour
                                 continue;
                             }
 
-                            int dx = x - centerVoxelIndex.x;
-                            int dy = y - centerVoxelIndex.y;
-                            int dz = z - centerVoxelIndex.z;
-
-                            if (dx * dx + dy * dy + dz * dz <= sqrRadius)
+                            if (IntersectionFigure.IsIntersectionShereAndBlock(new Vector3Int(x, y, z) + chunkData.ChunkPosition, worldHitPoint, worldRadius))
                             {
-                                if (chunkData.Voxels[x, y, z] == BlockType.Air)
+                                index = GetIndex(x, y, z);
+
+                                if (chunkData.Blocks[index] != BlockType.Air && chunkData.Blocks[index] != BlockType.Bedrock)
                                 {
-                                    Vector3 voxelPosition = localPoint + new Vector3(x, y, z) * ChunkData.VoxelScale;
-                                    chunkData.Voxels[x, y, z] = BlockType.Stone;
-                                    chunkData.ActiveVoxelCount += 1;
+
+                                    positions[indexResult] = new Vector3(x, y, z) + chunkData.ChunkPosition + new Vector3(0.5f, 0.5f, 0.5f);
+                                    colors[indexResult] = chunkData.Blocks[index].GetColor() / 255f;
+                                    indexResult++;
+
+                                    chunkData.Blocks[index] = BlockType.Air;
+                                    deleted++;
                                 }
 
                             }
@@ -560,8 +411,77 @@ public class ChunkRendererAsync : MonoBehaviour
                         }
                     }
                 }
-                chunkData.ActiveVoxelCount -= deleted;
-                return returnVoxel;
+                chunkData.ActiveBlockCount -= deleted;
+                return (positions, colors, indexResult);
+            });
+        }
+        finally
+        {
+            _semaphore.Release();
+        }
+    }
+
+    public async Task BuildBlocksAsync(Vector3 worldHitPoint, float worldRadius)
+    {
+        if(chunkData.ActiveBlockCount == ChunkData.CountBloks) return;
+        Vector3 localPoint = transform.InverseTransformPoint(worldHitPoint);
+        await _semaphore.WaitAsync();
+        try
+        {
+            await Task.Run(() =>{
+                
+                Vector3Int centerBlocksIndex = Vector3Int.FloorToInt(localPoint);
+                int radius = Mathf.CeilToInt(worldRadius);
+
+                float sqrRadius = radius * radius;
+
+
+                int minX = Mathf.Max(0, centerBlocksIndex.x - radius);
+                int maxX = Mathf.Min(ChunkData.ChunkSize - 1, centerBlocksIndex.x + radius);
+
+                int minY = Mathf.Max(0, centerBlocksIndex.y - radius);
+                int maxY = Mathf.Min(ChunkData.ChunkSize - 1, centerBlocksIndex.y + radius);
+
+                int minZ = Mathf.Max(0, centerBlocksIndex.z - radius);
+                int maxZ = Mathf.Min(ChunkData.ChunkSize - 1, centerBlocksIndex.z + radius);
+
+                int addBlocksCount = 0;
+                int index;
+
+                for (int z = minZ; z <= maxZ; z++)
+                {
+                    for (int y = minY; y <= maxY; y++)
+                    {
+
+                        for (int x = minX; x <= maxX; x++)
+                        {
+                            if (x < 0 || x >= ChunkData.ChunkSize ||
+                                y < 0 || y >= ChunkData.ChunkSize ||
+                                z < 0 || z >= ChunkData.ChunkSize)
+                            {
+                                continue;
+                            }
+
+                            int dx = x - centerBlocksIndex.x;
+                            int dy = y - centerBlocksIndex.y;
+                            int dz = z - centerBlocksIndex.z;
+
+                            if (dx * dx + dy * dy + dz * dz <= sqrRadius)
+                            {
+                                index = GetIndex(x, y, z);
+
+                                if (chunkData.Blocks[index] == BlockType.Air)
+                                {
+                                    chunkData.Blocks[index] = BlockType.Stone;
+                                    addBlocksCount += 1;
+                                }
+
+                            }
+
+                        }
+                    }
+                }
+                chunkData.ActiveBlockCount += addBlocksCount;
             });
             return;
         }
@@ -570,5 +490,115 @@ public class ChunkRendererAsync : MonoBehaviour
             _semaphore.Release();
         }
     }
-    
+
+    public void ReplaceOnStructure(Vector3Int StartPositionStructure, ChunkDataObject ChunkDataObject)
+    {
+
+
+
+        Vector3Int ChankWorldPosition = chunkData.ChunkPosition;
+
+        int minX = Mathf.Max(0, StartPositionStructure.x - ChankWorldPosition.x);
+        int maxX = Mathf.Min(ChunkData.ChunkSize, StartPositionStructure.x + ChunkDataObject.Size_X - ChankWorldPosition.x);
+
+        int minY = Mathf.Max(0, StartPositionStructure.y - ChankWorldPosition.y);
+        int maxY = Mathf.Min(ChunkData.ChunkSize, StartPositionStructure.y + ChunkDataObject.Size_Y - ChankWorldPosition.y);
+
+        int minZ = Mathf.Max(0, StartPositionStructure.z - ChankWorldPosition.z);
+        int maxZ = Mathf.Min(ChunkData.ChunkSize, StartPositionStructure.z + ChunkDataObject.Size_Z - ChankWorldPosition.z);
+
+
+        int index_1;
+        int index_2;
+        int addBlocksCount = 0;
+        for (int z = minZ; z < maxZ; z++)
+        {
+            for (int y = minY; y < maxY; y++)
+            {
+                for (int x = minX; x < maxX; x++)
+                {
+                    index_1 = GetIndex(x, y, z);
+                    index_2 = (ChankWorldPosition.x + x - StartPositionStructure.x) + (ChankWorldPosition.y + y - StartPositionStructure.y) * ChunkDataObject.Size_X + (ChankWorldPosition.z + z - StartPositionStructure.z) * ChunkDataObject.Size_X * ChunkDataObject.Size_Y;
+                    if (ChunkDataObject.Blocks[index_2] != BlockType.Air && ChunkDataObject.Blocks[index_1] != BlockType.Bedrock)
+                    {
+                        chunkData.Blocks[index_1] = ChunkDataObject.Blocks[index_2];
+
+
+                        if(ChunkDataObject.Blocks[index_1] == BlockType.Air)
+                        {
+                            addBlocksCount++;
+                        }
+                    }
+
+                }
+            }
+        }
+        chunkData.ActiveBlockCount += addBlocksCount;
+
+    }
+
+    public void AddStructure(Vector3Int StartPositionStructure, ChunkDataObject ChunkDataObject)
+    {
+
+
+
+        Vector3Int ChankWorldPosition = chunkData.ChunkPosition;
+
+        int minX = Mathf.Max(0, StartPositionStructure.x - ChankWorldPosition.x);
+        int maxX = Mathf.Min(ChunkData.ChunkSize, StartPositionStructure.x + ChunkDataObject.Size_X - ChankWorldPosition.x);
+
+        int minY = Mathf.Max(0, StartPositionStructure.y - ChankWorldPosition.y);
+        int maxY = Mathf.Min(ChunkData.ChunkSize, StartPositionStructure.y + ChunkDataObject.Size_Y - ChankWorldPosition.y);
+
+        int minZ = Mathf.Max(0, StartPositionStructure.z - ChankWorldPosition.z);
+        int maxZ = Mathf.Min(ChunkData.ChunkSize, StartPositionStructure.z + ChunkDataObject.Size_Z - ChankWorldPosition.z);
+
+        int index_1;
+        int index_2;
+        int addBlocksCount = 0;
+
+        for (int z = minZ; z < maxZ; z++)
+        {
+            for (int y = minY; y < maxY; y++)
+            {
+                for (int x = minX; x < maxX; x++)
+                {
+                    index_1 = GetIndex(x, y, z);
+
+
+                    index_2 = (ChankWorldPosition.x + x - StartPositionStructure.x) + (ChankWorldPosition.y + y - StartPositionStructure.y) * ChunkDataObject.Size_X + (ChankWorldPosition.z + z - StartPositionStructure.z) * ChunkDataObject.Size_X * ChunkDataObject.Size_Y;
+                    if (chunkData.Blocks[index_1] == BlockType.Air)
+                    {
+                        chunkData.Blocks[index_1] = ChunkDataObject.Blocks[index_2];
+                        addBlocksCount++;
+                    }
+
+                }
+            }
+        }
+        chunkData.ActiveBlockCount += addBlocksCount;
+
+    }
+
+    [ContextMenu("Test TestIsIsolait()")]
+
+    public void TestIsIsolaitBloks()
+    {
+
+        bool[] IsIsolit = TestIsIsolait.TestIsIsolate(chunkData);
+        int sum = 0;
+        for (int i = 0; i < IsIsolit.Length; i++) 
+        {
+            if (IsIsolit[i])
+            {
+                chunkData.Blocks[i] = BlockType.Snow;
+                sum++;
+            }
+        }
+
+        if(sum == 0) { return; }
+
+        RenderingMeshAsync();
+    }
+
 }

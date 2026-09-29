@@ -2,14 +2,32 @@ using UnityEngine;
 
 public enum BlockType : byte
 {
+    Empty = 255,
     Air = 0,
     Grass = 1,
     Stone = 2,
+    Snow = 3,
+    Leaves = 4,
+    Wood = 5,
+    Bedrock = 6,
 }
 
-public enum BlockDurability : byte
+public static class BlockTypeExtensions
 {
-    Air = 0,
-    Grass = 1,
-    Stone = 10,
+    public static Vector4 GetColor(this BlockType type)
+    {
+        return type switch
+        {
+            BlockType.Empty => new Vector4(0, 0, 0, 0),
+            BlockType.Air => new Vector4(0, 0, 0, 0),
+            BlockType.Grass => new Vector4(26, 107, 43, 255),
+            BlockType.Stone => new Vector4(64, 64, 64, 255),
+            BlockType.Snow => new Vector4(255, 255, 255, 255),
+            BlockType.Leaves => new Vector4(0, 125, 44, 255),
+            BlockType.Wood => new Vector4(71, 36, 6, 255),
+            BlockType.Bedrock => new Vector4(50, 0, 50, 255),
+
+            _ => new Vector4(255, 0, 255, 255),
+        };
+    }
 }

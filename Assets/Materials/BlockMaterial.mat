@@ -82,7 +82,7 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _SampleTexture2D_8048582c6c2c408eb9b25520f715836e_Texture_1_Texture2D:
-        m_Texture: {fileID: 2800000, guid: 3e075605de571e04f8fbbc77e7f834e4, type: 3}
+        m_Texture: {fileID: 2800000, guid: 22c1c562ae04afa49b6e6d228df3019e, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _SpecGlossMap:
@@ -131,6 +131,7 @@ Material:
     - _Glossiness: 0
     - _GlossyReflections: 0
     - _Metallic: 0
+    - _NoiseScale: 0
     - _OcclusionStrength: 1
     - _Parallax: 0.005
     - _QueueControl: 0
@@ -146,7 +147,6 @@ Material:
     - _XRMotionVectorsPass: 1
     - _ZWrite: 1
     - _int: 2
-    - _NoiseScale: 0
     m_Colors:
     - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
     - _Color: {r: 1, g: 1, b: 1, a: 1}

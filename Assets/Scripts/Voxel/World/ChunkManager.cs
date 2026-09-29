@@ -5,122 +5,176 @@ using UnityEngine;
 
 public class ChunkManager : MonoBehaviour
 {
-    public static List<TKey> GetRandomItems<TKey, TValue>(
-     IDictionary<TKey, TValue> dict, int count)
-    {
-        var rnd = new System.Random();
-        var result = new List<TKey>(count);
-        int i = 0;
 
-        foreach (var item in dict.Keys)
-        {
-            if (i < count)
-            {
-                result.Add(item);
-            }
-            else
-            {
-                int j = rnd.Next(i + 1);
-                if (j < count)
-                    result[j] = item;
-            }
-            i++;
-        }
+    [NonSerialized] public Dictionary<Vector3Int, ChunkData> ChunksData = new Dictionary<Vector3Int, ChunkData>();
 
-        return result;
-    }
-
-    [NonSerialized] public Dictionary<Vector3Int, ChunkData> ChunkDatas = new Dictionary<Vector3Int, ChunkData>();
-
-    [NonSerialized] public Dictionary<Vector3Int, GameObject> ChunkGameObjects = new Dictionary<Vector3Int, GameObject>();
-    [NonSerialized] public Dictionary<Vector3Int, bool> ChunkIsActive = new Dictionary<Vector3Int, bool>();
+    [NonSerialized] public Dictionary<Vector3Int, GameObject> ChunksGameObject = new Dictionary<Vector3Int, GameObject>();
+    [NonSerialized] public Dictionary<Vector3Int, bool> ChunksIsActive = new Dictionary<Vector3Int, bool>();
 
     public GameObject ChunkPrefab;
     public GameObject MovingObjectPrefab;
+    public ParticleManager particleManager;
 
-    public async Task DestroyBlocksInChunks(float worldRadius, Vector3 worldHitPoint)
+    [SerializeField] private ChunkSpawner chunkSpawner;
+
+    public async Task DestroyBlocksInChunks(float worldRadius, Vector3 worldHitPoint, float Forse)
     {
-        Vector3Int centerChunk = Vector3Int.FloorToInt(worldHitPoint / (ChunkData.ChunkSize * ChunkData.VoxelScale));
-        int chunkRadius = Mathf.CeilToInt(worldRadius / (ChunkData.ChunkSize * ChunkData.VoxelScale));
-        var deleteTasks = new List<Task>();
+        Vector3Int centerChunk = Vector3Int.FloorToInt(worldHitPoint);
+        int chunkRadius = Mathf.CeilToInt(worldRadius);
 
-        for (int x = centerChunk.x - chunkRadius; x <= centerChunk.x + chunkRadius; x++)
+        List<GameObject> Chunks = new List<GameObject>();
+        for (int x = (centerChunk.x - chunkRadius) & ~(ChunkData.ChunkSize - 1); x <= centerChunk.x + chunkRadius; x += ChunkData.ChunkSize)
         {
-            for (int y = centerChunk.y - chunkRadius; y <= centerChunk.y + chunkRadius; y++)
+            for (int y = (centerChunk.y - chunkRadius) & ~(ChunkData.ChunkSize - 1); y <= centerChunk.y + chunkRadius; y += ChunkData.ChunkSize)
             {
-                for (int z = centerChunk.z - chunkRadius; z <= centerChunk.z + chunkRadius; z++)
+                for (int z = (centerChunk.z - chunkRadius) & ~(ChunkData.ChunkSize - 1); z <= centerChunk.z + chunkRadius; z += ChunkData.ChunkSize)
                 {
-                    Vector3Int chunkCoordinate = new Vector3Int(x, y, z);
-
-                    if (ChunkGameObjects.TryGetValue(chunkCoordinate, out GameObject chunk))
+                    Vector3Int positionChank = new Vector3Int(x, y, z);
+                    if(!ChunksGameObject.TryGetValue(positionChank, out GameObject chunk))
                     {
-                        deleteTasks.Add(chunk.GetComponent<ChunkRendererAsync>().DeleteBlocksAsync(worldHitPoint, worldRadius));
+                        chunkSpawner.SpawnChunk(positionChank);
                     }
+                    Chunks.Add(ChunksGameObject[positionChank]); 
                 }
             }
         }
 
-        await Task.WhenAll(deleteTasks);
+        var deleteTasks = new List<Task<(Vector3[] position, Vector4[] Collor, int countBloks)>>();
+        foreach (GameObject chunk in Chunks)
+        {
+            deleteTasks.Add(chunk.GetComponent<ChunkRendererAsync>().DeleteBlocksAsync(worldHitPoint , worldRadius));
+        }
+        
+
+        var results = await Task.WhenAll(deleteTasks);
+
+        int total = 0;
+        for (int i = 0; i < results.Length; i++)
+            total += results[i].countBloks;
+
+
+        var allPositions = new Vector3[total];
+        var allColors = new Vector4[total];
+        int offset = 0;
+        for (int i = 0; i < results.Length; i++)
+        {
+            Array.Copy(results[i].position, 0, allPositions, offset, results[i].countBloks);
+            Array.Copy(results[i].Collor, 0, allColors, offset, results[i].countBloks);
+            offset += results[i].countBloks;
+        }
+
+
+        particleManager.SpawnParicle(allPositions, allColors, worldHitPoint, worldRadius, Forse);
+        
 
         var renderTasks = new List<Task>();
-        for (int x = centerChunk.x - chunkRadius; x <= centerChunk.x + chunkRadius; x++)
+        foreach(GameObject chunk in Chunks)
         {
-            for (int y = centerChunk.y - chunkRadius; y <= centerChunk.y + chunkRadius; y++)
-            {
-                for (int z = centerChunk.z - chunkRadius; z <= centerChunk.z + chunkRadius; z++)
-                {
-                    Vector3Int chunkCoordinate = new Vector3Int(x, y, z);
-
-                    if (ChunkGameObjects.TryGetValue(chunkCoordinate, out GameObject chunk))
-                    {
-                        renderTasks.Add(chunk.GetComponent<ChunkRendererAsync>().RenderingMeshAsync());
-                    }
-                }
-            }
+            renderTasks.Add(chunk.GetComponent<ChunkRendererAsync>().RenderingMeshAsync());
         }
         await Task.WhenAll(renderTasks);
     }
 
     public async Task BuildBlocksInChunks(float worldRadius, Vector3 worldHitPoint)
     {
-        Vector3Int centerChunk = Vector3Int.FloorToInt(worldHitPoint / (ChunkData.ChunkSize * ChunkData.VoxelScale));
-        int chunkRadius = Mathf.CeilToInt(worldRadius / (ChunkData.ChunkSize * ChunkData.VoxelScale));
-        var buildTasks = new List<Task>();
+        Vector3Int centerChunk = Vector3Int.FloorToInt(worldHitPoint);
+        int chunkRadius = Mathf.CeilToInt(worldRadius);
 
-        for (int x = centerChunk.x - chunkRadius; x <= centerChunk.x + chunkRadius; x++)
+        List<GameObject> Chunks = new List<GameObject>();
+        for (int x = (centerChunk.x - chunkRadius) & ~(ChunkData.ChunkSize - 1); x <= centerChunk.x + chunkRadius; x += ChunkData.ChunkSize)
         {
-            for (int y = centerChunk.y - chunkRadius; y <= centerChunk.y + chunkRadius; y++)
+            for (int y = (centerChunk.y - chunkRadius) & ~(ChunkData.ChunkSize - 1); y <= centerChunk.y + chunkRadius; y += ChunkData.ChunkSize)
             {
-                for (int z = centerChunk.z - chunkRadius; z <= centerChunk.z + chunkRadius; z++)
+                for (int z = (centerChunk.z - chunkRadius) & ~(ChunkData.ChunkSize - 1); z <= centerChunk.z + chunkRadius; z += ChunkData.ChunkSize)
                 {
-                    Vector3Int chunkCoordinate = new Vector3Int(x, y, z);
-
-                    if (ChunkGameObjects.TryGetValue(chunkCoordinate, out GameObject chunk))
+                    Vector3Int positionChank = new Vector3Int(x, y, z);
+                    if (!ChunksGameObject.TryGetValue(positionChank, out GameObject chunk))
                     {
-                        buildTasks.Add(chunk.GetComponent<ChunkRendererAsync>().BuildBlocksAsync(worldHitPoint, worldRadius));
+                        chunkSpawner.SpawnChunk(positionChank);
                     }
+                    Chunks.Add(ChunksGameObject[positionChank]);
                 }
             }
         }
 
+        var buildTasks = new List<Task>();
+        foreach (GameObject chunk in Chunks)
+        {
+            buildTasks.Add(chunk.GetComponent<ChunkRendererAsync>().BuildBlocksAsync(worldHitPoint, worldRadius));
+        }
         await Task.WhenAll(buildTasks);
 
         var renderTasks = new List<Task>();
-        for (int x = centerChunk.x - chunkRadius; x <= centerChunk.x + chunkRadius; x++)
+        foreach (GameObject chunk in Chunks)
         {
-            for (int y = centerChunk.y - chunkRadius; y <= centerChunk.y + chunkRadius; y++)
-            {
-                for (int z = centerChunk.z - chunkRadius; z <= centerChunk.z + chunkRadius; z++)
-                {
-                    Vector3Int chunkCoordinate = new Vector3Int(x, y, z);
-
-                    if (ChunkGameObjects.TryGetValue(chunkCoordinate, out GameObject chunk))
-                    {
-                        renderTasks.Add(chunk.GetComponent<ChunkRendererAsync>().RenderingMeshAsync());
-                    }
-                }
-            }
+            renderTasks.Add(chunk.GetComponent<ChunkRendererAsync>().RenderingMeshAsync());
         }
         await Task.WhenAll(renderTasks);
+    }
+
+    public ChunkDataObject someStructureField;
+
+
+
+    public void AddStructure(Vector3Int position, ChunkDataObject ChunkDataObject)
+    {
+        if (!ChunkDataObject) return;
+
+        List<GameObject> Chunks = new List<GameObject>();
+
+        for (int z = position.z & ~(ChunkData.ChunkSize - 1); z < position.z + ChunkDataObject.Size_Z; z += ChunkData.ChunkSize)
+            for (int y = position.y & ~(ChunkData.ChunkSize - 1); y < position.y + ChunkDataObject.Size_Y; y += ChunkData.ChunkSize)
+                for (int x = position.x & ~(ChunkData.ChunkSize - 1); x < position.x + ChunkDataObject.Size_X; x += ChunkData.ChunkSize)
+                {
+                    Vector3Int positionChank = new Vector3Int(x, y, z);
+                    if (!ChunksGameObject.TryGetValue(positionChank, out GameObject chunk))
+                    {
+                        chunkSpawner.SpawnChunk(positionChank);
+                    }
+                    Chunks.Add(ChunksGameObject[positionChank]);
+                }
+
+        foreach(var chunk in Chunks)
+        {
+            chunk.GetComponent<ChunkRendererAsync>().AddStructure(position, ChunkDataObject);
+        }
+
+        foreach (var chunk in Chunks)
+        {
+            chunk.GetComponent<ChunkRendererAsync>().RenderingMeshAsync();
+        }
+
+    }
+
+    public void ReplaceOnStructure(Vector3Int position, ChunkDataObject ChunkDataObject)
+    {
+        if (!ChunkDataObject || ChunkDataObject.Blocks == null) return;
+
+
+
+        List<GameObject> Chunks = new List<GameObject>();
+
+        for (int z = position.z & ~(ChunkData.ChunkSize - 1); z < position.z + ChunkDataObject.Size_Z; z += ChunkData.ChunkSize)
+            for (int y = position.y & ~(ChunkData.ChunkSize - 1); y < position.y + ChunkDataObject.Size_Y; y += ChunkData.ChunkSize)
+                for (int x = position.x & ~(ChunkData.ChunkSize - 1); x < position.x + ChunkDataObject.Size_X; x += ChunkData.ChunkSize)
+                {
+                    Vector3Int positionChank = new Vector3Int(x, y, z);
+                    if (!ChunksGameObject.TryGetValue(positionChank, out GameObject chunk))
+                    {
+                        chunkSpawner.SpawnChunk(positionChank);
+                    }
+                    Chunks.Add(ChunksGameObject[positionChank]);
+                }
+
+        foreach (var chunk in Chunks)
+        {
+            chunk.GetComponent<ChunkRendererAsync>().ReplaceOnStructure(position, ChunkDataObject);
+        }
+
+        foreach (var chunk in Chunks)
+        {
+            chunk.GetComponent<ChunkRendererAsync>().RenderingMeshAsync();
+        }
+
     }
 }

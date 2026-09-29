@@ -160,8 +160,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FireBallData
   Speed: 60
-  Radius: 10
-  Force: 2000
+  Radius: 15
+  Force: 25000
   Damage: 50
 --- !u!114 &6953524480612732553
 MonoBehaviour:
@@ -193,7 +193,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ExplosionParticles
   ParticleFirePrefab: {fileID: 8778777224815279164, guid: 57ea9dfc7d20a4c4b92ad3ec5108e50e, type: 3}
   ParticleSmokePrefab: {fileID: 8987371907233781064, guid: 8bb3d7c4742d56f42a0a7ecf9c1149c1, type: 3}
-  ParticleShardsPrefab: {fileID: 3687662332869113760, guid: 22c51582baacf4f46a12e381f856c339, type: 3}
   SoundPrefab: {fileID: 8401492488504147908, guid: f7eea47b94bf3b84aadb1a38a0d73e92, type: 3}
 --- !u!108 &-4187647356629546385
 Light:
