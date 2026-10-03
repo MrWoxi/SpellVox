@@ -94,9 +94,14 @@ public class TerrainGenerator : MonoBehaviour
                         chunkBlocksData[index] = BlockType.Snow;
 
                     }
-                    else if (worldHeight - worldY <= 2 && worldHeight - worldY > 0)
+                    else if (worldHeight - worldY <= 1 && worldHeight - worldY > 0)
                     {
                         chunkBlocksData[index] = BlockType.Grass;
+
+                    }
+                    else if (worldHeight - worldY <= 4 && worldHeight - worldY > 0)
+                    {
+                        chunkBlocksData[index] = BlockType.Ground;
 
                     }
                     else if (worldY < worldHeight && worldY > MinHeight)
