@@ -17,13 +17,25 @@ public class WandEffect : MonoBehaviour
             muzzle = transform;
         }
     }
-    public virtual void EffectLeft()
+    public virtual void OnLeftClickStarted()
     {
-        Debug.Log("Базовый эффект ЛКМ");
+        Debug.Log("Нажали ЛКМ");
     }
 
-    public virtual void EffectRight()
+    public virtual void OnLeftClickCanceled()
     {
-        Debug.Log("Базовый эффект ПКМ");
+        Debug.Log("Отпустили ЛКМ");
     }
+
+    public virtual void OnRightClickStarted()
+    {
+        Debug.Log("Нажали ПКМ");
+    }
+
+    public virtual void OnRightClickCanceled()
+    {
+        Debug.Log("Отпустили ПКМ");
+    }
+
+
 }

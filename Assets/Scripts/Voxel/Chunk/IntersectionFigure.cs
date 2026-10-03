@@ -258,4 +258,6 @@ public static class IntersectionFigure
 
         return true;
     }
+
+    
 }

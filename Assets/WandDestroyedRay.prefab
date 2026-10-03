@@ -226,7 +226,7 @@ GameObject:
   - component: {fileID: 1395489985104976533}
   - component: {fileID: 2242422486545213894}
   - component: {fileID: 2266826955309238994}
-  - component: {fileID: 7238111556456631117}
+  - component: {fileID: -2308883193092712744}
   m_Layer: 11
   m_Name: WandDestroyedRay
   m_TagString: Untagged
@@ -243,7 +243,7 @@ Transform:
   m_GameObject: {fileID: 6289047588472651373}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.8, y: -1.5, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -291,7 +291,7 @@ MonoBehaviour:
   animator: {fileID: 0}
   wandEffect: {fileID: 0}
   MagicAudioPrefab: {fileID: 7531031316667324317, guid: 932e7513bb59fa045ba009ac992a4ebb, type: 3}
---- !u!114 &7238111556456631117
+--- !u!114 &-2308883193092712744
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -300,12 +300,12 @@ MonoBehaviour:
   m_GameObject: {fileID: 6289047588472651373}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 74e45c50707e7554f978b713f105ce9e, type: 3}
+  m_Script: {fileID: 11500000, guid: 5a673a5344f06b64da3c9ce82fd51e45, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::WandEffectDestroyed
+  m_EditorClassIdentifier: Assembly-CSharp::WandEffectRay
   mainCamera: {fileID: 0}
-  muzzle: {fileID: 1339812201947758789}
-  fireBallPrefab: {fileID: 1885259032962694900, guid: 064299baf65412149838eaff11a6106d, type: 3}
+  muzzle: {fileID: 0}
+  fireBallPrefab: {fileID: 0}
   forwardOffset: 1
 --- !u!1 &6552423367589006118
 GameObject:

@@ -12,7 +12,7 @@ public class ExplosionBuild : Explosion
         {
             float worldRadius = data.Radius;
             Vector3 worldHitPoint = transform.position;
-            MainChunkManager.BuildBlocksInChunks(worldRadius, worldHitPoint);
+            MainChunkManager.BuildBlocks(worldRadius, worldHitPoint);
         }
 
         

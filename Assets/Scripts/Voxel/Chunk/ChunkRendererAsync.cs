@@ -5,6 +5,8 @@ using System.Threading.Tasks;
 using UnityEngine;
 using static Index;
 using static BlockTypeExtensions;
+using static IntersectionFigure;
+
 [RequireComponent(typeof(MeshFilter), typeof(MeshRenderer), typeof(MeshCollider))]
 public class ChunkRendererAsync : MonoBehaviour
 {
@@ -600,6 +602,49 @@ public class ChunkRendererAsync : MonoBehaviour
         if(sum == 0) { return; }
 
         RenderingMeshAsync();
+    }
+    public async Task RayDeleteBlocksAsync(Vector3 startRay, Vector3 endRay, float radius)
+    {
+        if (chunkData.ActiveBlockCount == 0) return;
+
+        await _semaphore.WaitAsync();
+        try
+        {
+            await Task.Run(() =>
+            {
+
+                bool[] isDeleted = IsIntersectionRayAndAllBlocksOnChunk(chunkData.ChunkPosition, startRay, endRay, radius);
+
+                int deleted = 0;
+                int index = 0;
+                for (int z = 0; z < ChunkData.ChunkSize; z++)
+                {
+                    for (int y = 0; y < ChunkData.ChunkSize; y++)
+                    {
+
+                        for (int x = 0; x < ChunkData.ChunkSize; x++)
+                        {
+
+
+                            if (isDeleted[index])
+                                if (chunkData.Blocks[index] != BlockType.Air && chunkData.Blocks[index] != BlockType.Bedrock)
+                                {
+                                    chunkData.Blocks[index] = BlockType.Air;
+                                    deleted++;
+                                }
+                            index++;
+                        }
+
+                    }
+                }
+                chunkData.ActiveBlockCount -= deleted;
+                
+            });
+        }
+        finally
+        {
+            _semaphore.Release();
+        }
     }
 
 }

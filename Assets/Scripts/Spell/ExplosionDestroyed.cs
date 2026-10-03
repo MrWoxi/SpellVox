@@ -11,7 +11,7 @@ public class ExplosionDestroyed : Explosion
         {
             float worldRadius = data.Radius;
             Vector3 worldHitPoint = transform.position;
-            MainChunkManager.DestroyBlocksInChunks(worldRadius, worldHitPoint, data.Force);
+            MainChunkManager.DestroyBlocks(worldRadius, worldHitPoint, data.Force);
         }
 
 

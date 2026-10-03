@@ -346,7 +346,7 @@ Transform:
   m_GameObject: {fileID: 8187178411651281247}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.95743, y: 0, z: 1.73731}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -407,7 +407,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::WandEffectDestroyed
   mainCamera: {fileID: 0}
   muzzle: {fileID: 0}
-  prefabe: {fileID: 0}
+  fireBallPrefab: {fileID: 0}
   forwardOffset: 1
 --- !u!1 &8926368229522664244
 GameObject:

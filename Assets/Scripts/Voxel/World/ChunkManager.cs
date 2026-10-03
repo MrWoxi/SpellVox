@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using UnityEngine;
+using static IntersectionFigure;
 
 public class ChunkManager : MonoBehaviour
 {
@@ -17,7 +18,7 @@ public class ChunkManager : MonoBehaviour
 
     [SerializeField] private ChunkSpawner chunkSpawner;
 
-    public async Task DestroyBlocksInChunks(float worldRadius, Vector3 worldHitPoint, float Forse)
+    public async Task DestroyBlocks(float worldRadius, Vector3 worldHitPoint, float Forse)
     {
         Vector3Int centerChunk = Vector3Int.FloorToInt(worldHitPoint);
         int chunkRadius = Mathf.CeilToInt(worldRadius);
@@ -75,7 +76,7 @@ public class ChunkManager : MonoBehaviour
         await Task.WhenAll(renderTasks);
     }
 
-    public async Task BuildBlocksInChunks(float worldRadius, Vector3 worldHitPoint)
+    public async Task BuildBlocks(float worldRadius, Vector3 worldHitPoint)
     {
         Vector3Int centerChunk = Vector3Int.FloorToInt(worldHitPoint);
         int chunkRadius = Mathf.CeilToInt(worldRadius);
@@ -176,5 +177,38 @@ public class ChunkManager : MonoBehaviour
             chunk.GetComponent<ChunkRendererAsync>().RenderingMeshAsync();
         }
 
+    }
+    public async Task RayDestroyBlocks(Vector3 startRay, Vector3 endRay, float radius)
+    {
+
+        List<GameObject> Chunks = new List<GameObject>();
+        foreach(var chunk in ChunksGameObject)
+        {
+            if (IsIntersectionRayAndChunk(chunk.Key, startRay, endRay, radius))
+            {
+                Debug.Log("1");
+                Chunks.Add(chunk.Value);
+            }
+        }
+        
+
+        var deleteTasks = new List<Task>();
+        foreach (GameObject chunk in Chunks)
+        {
+            Debug.Log("2");
+
+            deleteTasks.Add(chunk.GetComponent<ChunkRendererAsync>().RayDeleteBlocksAsync(startRay, endRay, radius));
+        }
+
+        await Task.WhenAll(deleteTasks);
+
+        var renderTasks = new List<Task>();
+        foreach (GameObject chunk in Chunks)
+        {
+            Debug.Log("3");
+
+            renderTasks.Add(chunk.GetComponent<ChunkRendererAsync>().RenderingMeshAsync());
+        }
+        await Task.WhenAll(renderTasks);
     }
 }

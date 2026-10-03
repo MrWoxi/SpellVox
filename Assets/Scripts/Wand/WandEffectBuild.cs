@@ -9,7 +9,15 @@ public class WandEffectBuild : WandEffect
     FireBallData fireBallData;
     readonly List<FireBallEffect> activeFireBalls = new List<FireBallEffect>();
 
-    public override void EffectLeft()
+
+    public override void OnLeftClickStarted() => EffectLeft();
+    public override void OnLeftClickCanceled() { }
+
+    public override void OnRightClickStarted() => EffectRight();
+    public override void OnRightClickCanceled() { }
+
+
+    public void EffectLeft()
     {
         Ray ray = mainCamera.ScreenPointToRay(new Vector3(Screen.width / 2, Screen.height / 2, 0));
 
@@ -28,7 +36,7 @@ public class WandEffectBuild : WandEffect
         fireBall.GetComponent<Rigidbody>().linearVelocity = direction * fireBallData.Speed;
     }
 
-    public override void EffectRight()
+    public void EffectRight()
     {
         for (int i = 0; i < activeFireBalls.Count; i++)
         {
