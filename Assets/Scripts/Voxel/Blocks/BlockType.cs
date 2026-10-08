@@ -2,7 +2,7 @@ using UnityEngine;
 
 public enum BlockType : byte
 {
-    Empty = 255,
+    Error = 255,
     Air = 0,
     Grass = 1,
     Stone = 2,
@@ -20,7 +20,7 @@ public static class BlockTypeExtensions
     {
         return type switch
         {
-            BlockType.Empty => new Vector4(0, 0, 0, 0),
+            BlockType.Error => new Vector4(255, 0, 255, 255),
             BlockType.Air => new Vector4(0, 0, 0, 0),
             BlockType.Grass => new Vector4(0, 150, 0, 255),
             BlockType.Stone => new Vector4(64, 64, 64, 255),
@@ -28,7 +28,7 @@ public static class BlockTypeExtensions
             BlockType.Leaves => new Vector4(0, 125, 44, 255),
             BlockType.Ground => new Vector4(58, 35, 9, 255),
             BlockType.Wood => new Vector4(71, 36, 6, 255),
-            BlockType.Bedrock => new Vector4(50, 0, 50, 255),
+            BlockType.Bedrock => new Vector4(10, 10, 10, 255),
 
             _ => new Vector4(255, 0, 255, 255),
         };
