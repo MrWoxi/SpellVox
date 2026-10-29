@@ -49,7 +49,7 @@ public class TreeCreater : MonoBehaviour
 
     void Create()
     {
-        ChunkDataObject TreeData = ScriptableObject.CreateInstance<ChunkDataObject>();
+        StructureData TreeData = ScriptableObject.CreateInstance<StructureData>();
 
         TreeData.Blocks = Blocks;
         TreeData.Size_X = Size_X;

@@ -491,7 +491,7 @@ public class ChunkRendererAsync : MonoBehaviour
         }
     }
 
-    public void ReplaceOnStructure(Vector3Int StartPositionStructure, ChunkDataObject ChunkDataObject)
+    public void ReplaceOnStructure(Vector3Int StartPositionStructure, StructureData ChunkDataObject)
     {
 
 
@@ -519,12 +519,12 @@ public class ChunkRendererAsync : MonoBehaviour
                 {
                     index_1 = GetIndex(x, y, z);
                     index_2 = (ChankWorldPosition.x + x - StartPositionStructure.x) + (ChankWorldPosition.y + y - StartPositionStructure.y) * ChunkDataObject.Size_X + (ChankWorldPosition.z + z - StartPositionStructure.z) * ChunkDataObject.Size_X * ChunkDataObject.Size_Y;
-                    if (ChunkDataObject.Blocks[index_2] != BlockType.Air && ChunkDataObject.Blocks[index_1] != BlockType.Bedrock)
+                    if (chunkData.Blocks[index_1] != BlockType.Bedrock)
                     {
                         chunkData.Blocks[index_1] = ChunkDataObject.Blocks[index_2];
 
 
-                        if(ChunkDataObject.Blocks[index_1] == BlockType.Air)
+                        if(chunkData.Blocks[index_1] == BlockType.Air)
                         {
                             addBlocksCount++;
                         }
@@ -537,7 +537,7 @@ public class ChunkRendererAsync : MonoBehaviour
 
     }
 
-    public void AddStructure(Vector3Int StartPositionStructure, ChunkDataObject ChunkDataObject)
+    public void AddStructure(Vector3Int StartPositionStructure, StructureData ChunkDataObject)
     {
 
 

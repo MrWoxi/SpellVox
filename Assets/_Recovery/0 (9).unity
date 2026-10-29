@@ -17,7 +17,7 @@ RenderSettings:
   m_Fog: 1
   m_FogColor: {r: 0.5254902, g: 0.7058824, b: 0.7725491, a: 1}
   m_FogMode: 3
-  m_FogDensity: 0.005
+  m_FogDensity: 0.0025
   m_LinearFogStart: 0
   m_LinearFogEnd: 300
   m_AmbientSkyColor: {r: 0.212, g: 0.227, b: 0.259, a: 1}
@@ -1405,7 +1405,7 @@ GameObject:
   - component: {fileID: 1726556253}
   - component: {fileID: 1726556252}
   m_Layer: 0
-  m_Name: Teastgeberation
+  m_Name: TeastGeneration
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -1424,16 +1424,54 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Teastgeberation
   DataObjects:
-  - {fileID: 11400000, guid: 3cbc5ee33f7cc9645808f0a767719376, type: 2}
-  - {fileID: 11400000, guid: 3cbc5ee33f7cc9645808f0a767719376, type: 2}
-  - {fileID: 11400000, guid: 3cbc5ee33f7cc9645808f0a767719376, type: 2}
-  - {fileID: 11400000, guid: 3cbc5ee33f7cc9645808f0a767719376, type: 2}
-  Positions:
-  - {x: 0, y: 0, z: 0}
-  - {x: 0, y: 16, z: 0}
-  - {x: 0, y: 32, z: 0}
-  - {x: 0, y: 48, z: 0}
+  - {fileID: 11400000, guid: 1053d9eda31901941ae979ec75d92638, type: 2}
+  - {fileID: 11400000, guid: 9c96df5669e4a034082a7950306259dd, type: 2}
+  - {fileID: 11400000, guid: 054a27a9c6988c94dab17483f5b2081a, type: 2}
+  - {fileID: 11400000, guid: 65f4261d12f3dd042938b9c02ce749a0, type: 2}
+  - {fileID: 11400000, guid: 82226eeb27610a74e982c83ac530a1ec, type: 2}
+  - {fileID: 11400000, guid: 60517d067c962274c98729bac6e68293, type: 2}
+  - {fileID: 11400000, guid: a22425d0192785a45ab9d076fc196b97, type: 2}
+  - {fileID: 11400000, guid: 12d68c03eb7c4254eaf3bc1d55aee000, type: 2}
+  - {fileID: 11400000, guid: c562529966fe1dd469e789c1b55fec34, type: 2}
+  - {fileID: 11400000, guid: 3129c6ba46dccf5439902a12450bf125, type: 2}
+  - {fileID: 11400000, guid: 0a05028613692e54fb946fa406015816, type: 2}
+  - {fileID: 11400000, guid: 7648a7cebc883ce4abe25e85df2a5721, type: 2}
+  - {fileID: 11400000, guid: 9e1a7c17e607dff4a94397ad926748fb, type: 2}
+  - {fileID: 11400000, guid: 229aba111988319438b2462fef797b5d, type: 2}
+  - {fileID: 11400000, guid: af5a2b7eb5d2116479f1aefe910b6db8, type: 2}
+  - {fileID: 11400000, guid: 7523561b03c1f4f4dbb80d36c407780b, type: 2}
+  - {fileID: 11400000, guid: f8b61be7485d8d540be4cd9db01c90fa, type: 2}
+  - {fileID: 11400000, guid: ae8fd606b3dafda4181feb4980a5c06f, type: 2}
+  - {fileID: 11400000, guid: 6b173d0a3d3fc6940aaa5eb7ff76d213, type: 2}
+  - {fileID: 11400000, guid: ce52781721c1a37449c77f14f15eaa5b, type: 2}
+  - {fileID: 11400000, guid: ba99ac4662d877241b6d14bf72412470, type: 2}
+  - {fileID: 11400000, guid: 73b69e4e60fc94d4f8ed19dfad9955a5, type: 2}
+  - {fileID: 11400000, guid: b2f653ad278b4b24281c874ddc5752dd, type: 2}
+  - {fileID: 11400000, guid: 04dd430e1eab5ef4da1d4a5134ee9c70, type: 2}
+  - {fileID: 11400000, guid: 8a4d21c43f72eb64f80d3657270e589d, type: 2}
+  - {fileID: 11400000, guid: 0f85e07237e400e47bce1818ab048923, type: 2}
+  - {fileID: 11400000, guid: e1de5387331b3ba4292c18280011eabe, type: 2}
+  - {fileID: 11400000, guid: b6717d4e19daca642bff36fc4b1a91eb, type: 2}
+  - {fileID: 11400000, guid: f56bca2fc4cbff043995bf0076ae9271, type: 2}
+  - {fileID: 11400000, guid: 748fc07f95da68e43b46b26a27673903, type: 2}
+  - {fileID: 11400000, guid: 483470381d5b9c14aa30f85f34a0816a, type: 2}
+  - {fileID: 11400000, guid: 1b7dba9ad2832ea41a7b3481a99ecf27, type: 2}
+  - {fileID: 11400000, guid: 21300f4e5fbf831499826865d65eb99d, type: 2}
+  - {fileID: 11400000, guid: afef08ba484ac404086b12d9afa51839, type: 2}
+  - {fileID: 11400000, guid: 29f7f3f8a1fc93747af684deba1ab7e5, type: 2}
+  - {fileID: 11400000, guid: d16702e2ef3e4224480e41fc2b81e99b, type: 2}
+  - {fileID: 11400000, guid: fd5d416e642b2a7419931f7e0d6c710d, type: 2}
+  - {fileID: 11400000, guid: 060523ea036718d4989e2fefe7781277, type: 2}
+  - {fileID: 11400000, guid: 8273aa240a798b24d84041165137805a, type: 2}
+  - {fileID: 11400000, guid: e50d4f93b28fd6344902ac58a1605dce, type: 2}
+  - {fileID: 11400000, guid: bc6d728f8aeed2a4eb99a4ffc51730d7, type: 2}
+  - {fileID: 11400000, guid: 6a689da575fae19498d029e35fd44f00, type: 2}
+  - {fileID: 11400000, guid: b7531c3d11371f249b4ebe4c1208eba8, type: 2}
+  StartPositions: {x: 0, y: 0, z: 0}
   chunkManager: {fileID: 567255276}
+  Size: {x: 16, y: 16, z: 16}
+  structuresFolder: {fileID: 102900000, guid: ff8d1c7567a103c45b9258da082205a0, type: 3}
+  nameFilter: 
 --- !u!4 &1726556253
 Transform:
   m_ObjectHideFlags: 0

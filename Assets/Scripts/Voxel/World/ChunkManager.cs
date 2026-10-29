@@ -112,11 +112,11 @@ public class ChunkManager : MonoBehaviour
         await Task.WhenAll(renderTasks);
     }
 
-    public ChunkDataObject someStructureField;
+    public StructureData someStructureField;
 
 
 
-    public void AddStructure(Vector3Int position, ChunkDataObject ChunkDataObject)
+    public void AddStructure(Vector3Int position, StructureData ChunkDataObject)
     {
         if (!ChunkDataObject) return;
 
@@ -146,7 +146,7 @@ public class ChunkManager : MonoBehaviour
 
     }
 
-    public void ReplaceOnStructure(Vector3Int position, ChunkDataObject ChunkDataObject)
+    public void ReplaceOnStructure(Vector3Int position, StructureData ChunkDataObject)
     {
         if (!ChunkDataObject || ChunkDataObject.Blocks == null) return;
 
