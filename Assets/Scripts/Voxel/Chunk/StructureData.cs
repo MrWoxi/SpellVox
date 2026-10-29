@@ -1,7 +1,3 @@
-using System;
-using System.Collections.Generic;
-using System.Drawing;
-using Unity.VisualScripting;
 using UnityEngine;
 
 [CreateAssetMenu(fileName = "StructureData", menuName = "Scriptable Objects/StructureData")]
@@ -28,45 +24,47 @@ public class StructureData : ScriptableObject
 public class StructureFace
 {
     public readonly int Size;
-    public readonly ushort[] FaseBitMask16;
+    public readonly long[] FaseBitMask64;
 
     private readonly StructureData data;
     public enum Face { PosX, NegX, PosY, NegY, PosZ, NegZ }
-    public ref ushort Row(int fase, int row) => ref FaseBitMask16[fase * Size + row];
     public StructureFace(StructureData data, int size)
     {
         this.data = data;
         Size = size;
-        FaseBitMask16 = new ushort[6 * size];
+        FaseBitMask64 = new long[6];
         Build();
     }
     public bool IsUniform(Face face, bool solid)
     {
-        int full = (1 << Size) - 1;
-        int inner = full & ~1 & ~(1 << (Size - 1));   // биты 1..Size-2 (для 16 это 0x7FFE)
-        int expected = solid ? inner : 0;
 
-        for (int r = 1; r < Size - 1; r++)            // строки 1..Size-2
-            if ((GetRow(face, r) & inner) != expected) return false;
+        if (solid)
+        {
+            return GetMask(face) == -1L;
 
-        return true;
+        }
+        else
+        {
+            return GetMask(face) == 0L;
+        }
     }
     public void Build()
     {
 
 
-        for (int a = 0; a < Size; a++)
+        for (int a = Size / 4 ; a < Size / 4  + Size / 2; a++)
         {
-            for (int b = 0; b < Size; b++)
+            for (int b = Size / 4; b < Size / 4 + Size / 2; b++)
             {
-                Set(Face.PosX, a, b, IsSolid(Size - 1, a, b));
-                Set(Face.NegX, a, b, IsSolid(0, a, b));
 
-                Set(Face.PosY, a, b, IsSolid(a, Size - 1, b));
-                Set(Face.NegY, a, b, IsSolid(a, 0, b));
+                Set(Face.PosX, (a - Size / 4), (b - Size / 4), IsSolid(Size - 1, a, b));
+                Set(Face.NegX, (a - Size / 4), (b - Size / 4), IsSolid(0, a, b));
 
-                Set(Face.PosZ, a, b, IsSolid(a, b, Size - 1));
-                Set(Face.NegZ, a, b, IsSolid(a, b, 0));
+                Set(Face.PosY, (a - Size / 4), (b - Size / 4), IsSolid(a, Size - 1, b));
+                Set(Face.NegY, (a - Size / 4), (b - Size / 4), IsSolid(a, 0, b));
+
+                Set(Face.PosZ, (a - Size / 4), (b - Size / 4), IsSolid(a, b, Size - 1));
+                Set(Face.NegZ, (a - Size / 4), (b - Size / 4), IsSolid(a, b, 0));
 
 
             }
@@ -76,21 +74,19 @@ public class StructureFace
     {
         return BlockType.Air != data.Blocks[data.GetIndex(x, y, z)];
     }
+    long GetMask(Face face)
+    {
+            return FaseBitMask64[(int)face];
+    }
     void Set(Face face, int row, int bit, bool solid)
     {
         if (solid)
-            FaseBitMask16[(int)face * Size + row] |= (ushort)(1 << bit);
+            FaseBitMask64[(int)face] |= 1L << bit + (Size / 2 * row);
     }
-    ushort GetRow(Face face, int row) => FaseBitMask16[(int)face * Size + row];
 
     public bool Accordance(Face myFace, StructureFace other, Face otherFace)
     {
-        for(int r = 0; r < Size; r++)
-        {
-            int x = GetRow(myFace, r) ^ other.GetRow(otherFace, r);
-            if (x != 0) return false;
-        }
-        return true;
+        return GetMask(myFace) == other.GetMask(otherFace);
     }
 }
 

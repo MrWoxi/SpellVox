@@ -83,15 +83,12 @@ public class TeastGeneration : MonoBehaviour
         return DirToFace(-dir);
     }
 
-    public static void XYZ(int index, out int x, out int y, out int z)
-    {
-
-        const int SHIFT = 4;
-        const int MASK = 16 - 1;
-        x = index & MASK;
-        y = (index >> SHIFT) & MASK;
-        z = (index >> (SHIFT * 2)) & MASK;
-    }
+private void XYZ(int index, out int x, out int y, out int z)
+{
+    x = index % Size.x;
+    y = (index / Size.x) % Size.y;
+    z = index / (Size.x * Size.y);
+}
     public int GetIndex(int x, int y, int z) => x + y * Size.x + z * Size.x*Size.y;
 
     private StructureData[] Generaite()
@@ -108,22 +105,6 @@ public class TeastGeneration : MonoBehaviour
 
         Queue<int> resize = new Queue<int>();
 
-        for (int i = 0; i < count; i++)
-        {
-            XYZ(i, out int x, out int y, out int z);
-            int before = variants[i].Count;
-
-            variants[i].RemoveAll(s =>
-                (x == 0 && !s.Faces.IsUniform(Face.NegX, false)) ||
-                (x == Size.x - 1 && !s.Faces.IsUniform(Face.PosX, false)) ||
-                (y == 0 && !s.Faces.IsUniform(Face.NegY, true)) ||   // пол
-                (y == Size.y - 1 && !s.Faces.IsUniform(Face.PosY, false)) ||
-                (z == 0 && !s.Faces.IsUniform(Face.NegZ, false)) ||
-                (z == Size.z - 1 && !s.Faces.IsUniform(Face.PosZ, false)));
-
-            if (variants[i].Count == 0) return null;
-            if (variants[i].Count != before) resize.Enqueue(i);
-        }
 
         while (true)
         {
