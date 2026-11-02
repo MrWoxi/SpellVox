@@ -15,7 +15,22 @@ public class ChunkSpawner : MonoBehaviour
     [SerializeField] GameObject player;
     [SerializeField] ChunkManager chunkManager;
     [SerializeField] TerrainGenerator terrainGenerator;
-    Vector3Int previousPlayerChunkPosition = new Vector3Int(0, 0, 0);
+    Vector3Int previousPlayerChunkPosition = new Vector3Int(int.MinValue, int.MinValue, int.MinValue);
+
+    private Rigidbody playerBody;
+    private bool initialSpawnReady;
+
+    private void Start()
+    {
+        if (player == null) return;
+
+        playerBody = player.GetComponent<Rigidbody>();
+        if (playerBody == null) return;
+
+        playerBody.linearVelocity = Vector3.zero;
+        playerBody.useGravity = false;
+        playerBody.isKinematic = true;
+    }
 
     private async void FixedUpdate()
     {
@@ -138,12 +153,67 @@ public class ChunkSpawner : MonoBehaviour
     }
     private async Task SpawnNewChunks(Vector3Int playerChunkPosition)
     {
+        if (!initialSpawnReady)
+        {
+            await PrepareSafeSpawn(playerChunkPosition);
+            initialSpawnReady = true;
+        }
+
         var TaskGenerateChunksData = Task.Run(() => GenerateChunksData(playerChunkPosition));
 
         ChunkData[] ChunksData = await TaskGenerateChunksData;
 
         SpawnGameObjectChunks(ChunksData);
         await RenderNewChunks(ChunksData);
+    }
+
+    private async Task PrepareSafeSpawn(Vector3Int playerChunkPosition)
+    {
+        Vector3Int lowerChunkPosition = new Vector3Int(playerChunkPosition.x, -ChunkData.ChunkSize, playerChunkPosition.z);
+        Vector3Int surfaceChunkPosition = new Vector3Int(playerChunkPosition.x, 0, playerChunkPosition.z);
+
+        ChunkData[] spawnChunks = await Task.Run(() => new[]
+        {
+            terrainGenerator.GenerateChunkData(lowerChunkPosition),
+            terrainGenerator.GenerateChunkData(surfaceChunkPosition)
+        });
+
+        var chunksToRender = new List<ChunkData>();
+        foreach (ChunkData chunkData in spawnChunks)
+        {
+            if (chunkManager.ChunksGameObject.ContainsKey(chunkData.ChunkPosition))
+                continue;
+
+            SpawnChunk(chunkData);
+            chunksToRender.Add(chunkData);
+        }
+
+        if (chunksToRender.Count > 0)
+            await RenderNewChunks(chunksToRender.ToArray());
+
+        Physics.SyncTransforms();
+        PlacePlayerOnSurface();
+    }
+
+    private void PlacePlayerOnSurface()
+    {
+        if (player == null || playerBody == null) return;
+
+        Vector3 rayOrigin = new Vector3(player.transform.position.x, 128f, player.transform.position.z);
+        Collider playerCollider = player.GetComponent<Collider>();
+        float halfHeight = playerCollider != null ? playerCollider.bounds.extents.y : 1f;
+        bool colliderWasEnabled = playerCollider != null && playerCollider.enabled;
+        if (playerCollider != null) playerCollider.enabled = false;
+        Physics.SyncTransforms();
+
+        if (Physics.Raycast(rayOrigin, Vector3.down, out RaycastHit hit, 512f, ~0, QueryTriggerInteraction.Ignore))
+            player.transform.position = hit.point + Vector3.up * (halfHeight + 0.15f);
+
+        if (playerCollider != null) playerCollider.enabled = colliderWasEnabled;
+
+        playerBody.linearVelocity = Vector3.zero;
+        playerBody.isKinematic = false;
+        playerBody.useGravity = true;
     }
     [ContextMenu("Update Lokarion")]
     public void ReSpawnChunk()
@@ -156,7 +226,8 @@ public class ChunkSpawner : MonoBehaviour
         chunkManager.ChunksGameObject.Clear();
         chunkManager.ChunksIsActive.Clear();
         terrainGenerator.UpdateNoise();
-        previousPlayerChunkPosition = new Vector3Int(100, 0 ,100);
+        previousPlayerChunkPosition = new Vector3Int(int.MinValue, int.MinValue, int.MinValue);
+        initialSpawnReady = false;
 
     }
 }

@@ -43,6 +43,7 @@ public class PlayerController : MonoBehaviour
     private void Awake()
     {
         rb = GetComponent<Rigidbody>();
+        mouseSensitivity = SettingsStorage.MouseSensitivity;
         if (cameraTransform == null)
             cameraTransform = GetComponentInChildren<Camera>().transform;
 
@@ -154,6 +155,11 @@ public class PlayerController : MonoBehaviour
             rb.useGravity = true;
         }
         jumpPressed = false;
+    }
+
+    public void SetMouseSensitivity(float value)
+    {
+        mouseSensitivity = Mathf.Clamp(value, 0.05f, 1f);
     }
 
     private void OnDrawGizmosSelected()

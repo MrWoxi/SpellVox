@@ -93,6 +93,7 @@ public class ChunkRendererAsync : MonoBehaviour
         try
         {
             ChunkMeshData data = await Task.Run(() => GenerateMeshData());
+            if (this == null) return;
             ApplyMeshData(data); 
         }
         finally
@@ -149,13 +150,13 @@ public class ChunkRendererAsync : MonoBehaviour
 
     public void DisableChunk()
     {
-        meshRenderer.enabled = false;
-        meshCollider.enabled = false;
+        if (meshRenderer != null) meshRenderer.enabled = false;
+        if (meshCollider != null) meshCollider.enabled = false;
     }
     public void EnableChunk()
     {
-        meshRenderer.enabled = true;
-        meshCollider.enabled = true;
+        if (meshRenderer != null) meshRenderer.enabled = true;
+        if (meshCollider != null) meshCollider.enabled = true;
     }
     private void ApplyMeshData(ChunkMeshData data)
     {
