@@ -1459,6 +1459,7 @@ MonoBehaviour:
   m_UIIgnoredErrors: []
   m_Parent: {fileID: 114350483966674976}
   m_Children:
+  - {fileID: 8926484042661616196}
   - {fileID: 8926484042661614597}
   - {fileID: 8926484042661614590}
   - {fileID: 8926484042661615063}
@@ -1467,7 +1468,6 @@ MonoBehaviour:
   - {fileID: 8926484042661615315}
   - {fileID: 8926484042661615254}
   - {fileID: 8926484042661616489}
-  - {fileID: 8926484042661616196}
   - {fileID: 8926484042661616306}
   m_UIPosition: {x: 2593, y: 3608}
   m_UICollapsed: 0
@@ -15273,7 +15273,7 @@ MonoBehaviour:
       m_Type:
         m_SerializableType: System.Boolean, mscorlib, Version=4.0.0.0, Culture=neutral,
           PublicKeyToken=b77a5c561934e089
-      m_SerializableObject: False
+      m_SerializableObject: True
     m_Space: -1
   m_Property:
     name: _vfx_enabled
@@ -18904,7 +18904,7 @@ MonoBehaviour:
       m_Type:
         m_SerializableType: UnityEditor.VFX.OrientedBox, Unity.VisualEffectGraph.Editor,
           Version=0.0.0.0, Culture=neutral, PublicKeyToken=null
-      m_SerializableObject: '{"center":{"x":0.0,"y":0.0,"z":0.0},"angles":{"x":0.0,"y":0.0,"z":0.0},"size":{"x":10.0,"y":10.0,"z":10.0}}'
+      m_SerializableObject: '{"center":{"x":0.0,"y":0.0,"z":0.0},"angles":{"x":0.0,"y":0.0,"z":0.0},"size":{"x":1.2,"y":2.0,"z":1.2}}'
     m_Space: 0
   m_Property:
     name: box
