@@ -1,7 +1,4 @@
-using System;
 using System.Collections.Generic;
-using System.Drawing;
-using Unity.VisualScripting;
 using UnityEngine;
 
 [CreateAssetMenu(fileName = "StructureData", menuName = "Scriptable Objects/StructureData")]
@@ -12,7 +9,24 @@ public class StructureData : ScriptableObject
     [HideInInspector] public int Size_X, Size_Y, Size_Z;
 
     public int GetIndex(int x, int y, int z) => x + y * Size_X + z * Size_X * Size_Y;
-    public int Weight = 100;
+    public float Weight = 100;
+
+    private List<TypeStructure> types;
+
+    public  List<TypeStructure> Types
+    {
+        get
+        {
+            if (types == null)
+            {
+                DetermineType();
+            }
+                
+                return types;
+            
+        }
+    }
+
     private StructureFace faces;
     public StructureFace Faces
     {
@@ -23,15 +37,36 @@ public class StructureData : ScriptableObject
             return faces;
         }
     }
+    private void DetermineType()
+    {
+        types = new List<TypeStructure>();
+        TypeMask Up = DetermineTypeMask(Face.PosY);
+        TypeMask Down = DetermineTypeMask(Face.NegY);
 
+
+        if (Down == TypeMask.Full) { types.Add(TypeStructure.Base); }
+        if (Up == TypeMask.Empty && Down != TypeMask.Empty) { types.Add(TypeStructure.Top); }
+        if (Up != TypeMask.Empty && Down != TypeMask.Empty) { types.Add(TypeStructure.Middle); }
+        if (Up == TypeMask.Empty && Down == TypeMask.Empty) { types.Add(TypeStructure.Air); }
+        if (Up != TypeMask.Empty && Down == TypeMask.Empty) { types.Add(TypeStructure.Hanging); }
+        if (Up == TypeMask.Full) { types.Add(TypeStructure.InversBase); }
+
+    }
+    private TypeMask DetermineTypeMask(Face face) 
+    {
+        if(Faces.IsUniformFull(face, true)) return TypeMask.Full;
+        if (Faces.IsUniformFull(face, false)) return TypeMask.Empty;
+        return TypeMask.NoEmpty;
+    }
+
+    private void OnEnable() { faces = null; types = null; }
+    private void OnValidate() { faces = null; types = null; }
 }
 public class StructureFace
 {
     public readonly int Size;
     public readonly ushort[] FaseBitMask16;
-
     private readonly StructureData data;
-    public enum Face { PosX, NegX, PosY, NegY, PosZ, NegZ }
     public ref ushort Row(int fase, int row) => ref FaseBitMask16[fase * Size + row];
     public StructureFace(StructureData data, int size)
     {
@@ -42,12 +77,21 @@ public class StructureFace
     }
     public bool IsUniform(Face face, bool solid)
     {
-        int full = (1 << Size) - 1;
-        int inner = full & ~1 & ~(1 << (Size - 1));   // биты 1..Size-2 (для 16 это 0x7FFE)
-        int expected = solid ? inner : 0;
+        ushort full = (ushort)((1 << Size - 1) - 2);
+        ushort expected = solid ? full : (ushort)0;
 
-        for (int r = 1; r < Size - 1; r++)            // строки 1..Size-2
-            if ((GetRow(face, r) & inner) != expected) return false;
+        for (int r = 1; r < Size - 1; r++)            
+            if ((GetRow(face, r) & full) != expected) return false;
+
+        return true;
+    }
+    public bool IsUniformFull(Face face, bool solid)
+    {
+        ushort full = (ushort)((1 << Size) - 1);
+        ushort expected = solid ? full : (ushort)0;
+
+        for (int r = 0; r < Size; r++)
+            if ((GetRow(face, r) & full) != expected) return false;
 
         return true;
     }
@@ -93,6 +137,11 @@ public class StructureFace
         return true;
     }
 }
+
+public enum Face { PosX, NegX, PosY, NegY, PosZ, NegZ }
+public enum TypeStructure { Air, Base, Middle, Top, Hanging, InversBase}
+public enum TypeMask { Empty, Full, NoEmpty}
+
 
 
 

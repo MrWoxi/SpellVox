@@ -1,35 +1,59 @@
+using System;
 using System.Collections.Generic;
+using Unity.Mathematics;
 using UnityEditor;
 using UnityEngine;
-using static StructureFace;
-
+using Random = UnityEngine.Random;
 
 public class TeastGeneration : MonoBehaviour
 {
+    
+/*    public float BaseHeight;
+    public NoiseOctaveSettings[] Octaves;
+    private FastNoiseLite[] noiseOctaves;
+
+    [Serializable]
+    public class NoiseOctaveSettings
+    {
+        public FastNoiseLite.NoiseType NoiseType;
+        public float Frequency = 0.2f;
+        public float Amplitude = 1f;
+    }
+    public void Awake()
+    {
+        UpdateNoise();
+    }
+    public void UpdateNoise()
+    {
+        noiseOctaves = new FastNoiseLite[Octaves.Length];
+        for (int i = 0; i < Octaves.Length; i++)
+        {
+            noiseOctaves[i] = new FastNoiseLite();
+            noiseOctaves[i].SetNoiseType(Octaves[i].NoiseType);
+            noiseOctaves[i].SetFrequency(Octaves[i].Frequency);
+
+        }
+    }
+    private float GetHeight(float worldX, float worldZ)
+    {
+        float height = 0;
+        for (int i = 0; i < Octaves.Length; i++)
+        {
+            float noise = noiseOctaves[i].GetNoise(worldX, worldZ);
+            height += noise * noise * Octaves[i].Amplitude / 2;
+        }
+        return height + BaseHeight;
+    }*/
+
    [SerializeField] private StructureData[] DataObjects;
    [SerializeField] private Vector3Int StartPositions;
    [SerializeField] private ChunkManager chunkManager;
    [SerializeField] private Vector3Int Size;
 
+    [SerializeField] private List<BiomRegion> BiomRegions; 
 
 
-    [ContextMenu("Spawn All Structure")]
-    public void SpawnAllStructure()
-    {
-
-
-
-        for (int i = 0; i < DataObjects.Length; i++)
-        {
-
-
-            Vector3Int position = StartPositions +  Vector3Int.up * 16 * i;
-            chunkManager.AddStructure(position, DataObjects[i]);
-
-        }
-
-    }
-    [ContextMenu("Add Structure")]
+    [ContextMenu("Generation and Spawn Structure")]
     public void AddStructure()
     {
         StructureData[] ResultGeneration;
@@ -83,17 +107,61 @@ public class TeastGeneration : MonoBehaviour
         return DirToFace(-dir);
     }
 
-    public static void XYZ(int index, out int x, out int y, out int z)
+    public void XYZ(int index, out int x, out int y, out int z)
     {
-
-        const int SHIFT = 4;
-        const int MASK = 16 - 1;
-        x = index & MASK;
-        y = (index >> SHIFT) & MASK;
-        z = (index >> (SHIFT * 2)) & MASK;
+        x = index % Size.x;
+        y = (index / Size.x) % Size.y;
+        z = index / (Size.x * Size.y);
     }
     public int GetIndex(int x, int y, int z) => x + y * Size.x + z * Size.x*Size.y;
 
+    private void FillAllStructure(List<StructureData>[] variants, int count)
+    {
+        for (int i = 0; i < count; i++)
+            variants[i] = new List<StructureData>(DataObjects);
+    }
+    private void UpdateStructureMatchBioms(List<StructureData>[] variants)
+    {
+        foreach (BiomRegion region in BiomRegions)
+        {
+            Biom biom = region.Biom;
+            int minX = Mathf.Max(region.Start.x, 0);
+            int maxX = Mathf.Min(region.End.x, Size.x);   
+
+            int minY = Mathf.Max(region.Start.y, 0);
+            int maxY = Mathf.Min(region.End.y, Size.y);
+
+            int minZ = Mathf.Max(region.Start.z, 0);
+            int maxZ = Mathf.Min(region.End.z, Size.z);
+
+            for (int z = minZ; z < maxZ; z++)
+                for (int y = minY; y < maxY; y++)
+                    for (int x = minX; x < maxX; x++)
+                    {
+                        List<StructureData> list = variants[GetIndex(x, y, z)];
+                        for (int i = list.Count - 1; i >= 0; i--)
+                        {
+                            if (!IsAllowed(list[i].Types, biom))
+                                list.RemoveAt(i);
+                        }
+                    }
+        }
+            
+        
+    }
+
+    private static bool IsAllowed(IReadOnlyList<TypeStructure> types, Biom biom)
+    {
+        foreach(TypeStructure t in types)
+            if (biom.NotValidStructure.Contains(t)) return false;
+
+        if (biom.ValidStructure.Count == 0) return true;
+
+        foreach (TypeStructure t in types)
+            if (biom.ValidStructure.Contains(t)) return true;
+
+        return false;
+    }
     private StructureData[] Generaite()
     {
 
@@ -103,8 +171,9 @@ public class TeastGeneration : MonoBehaviour
         List<StructureData>[] variants = new List<StructureData>[count];
         bool[] not_resize = new bool[count];
 
-        for (int i = 0; i < count; i++)
-            variants[i] = new List<StructureData>(DataObjects);
+        FillAllStructure(variants, count);
+        UpdateStructureMatchBioms(variants);
+
 
         Queue<int> resize = new Queue<int>();
 
@@ -116,8 +185,6 @@ public class TeastGeneration : MonoBehaviour
             variants[i].RemoveAll(s =>
                 (x == 0 && !s.Faces.IsUniform(Face.NegX, false)) ||
                 (x == Size.x - 1 && !s.Faces.IsUniform(Face.PosX, false)) ||
-                (y == 0 && !s.Faces.IsUniform(Face.NegY, true)) ||   // пол
-                (y == Size.y - 1 && !s.Faces.IsUniform(Face.PosY, false)) ||
                 (z == 0 && !s.Faces.IsUniform(Face.NegZ, false)) ||
                 (z == Size.z - 1 && !s.Faces.IsUniform(Face.PosZ, false)));
 
@@ -144,7 +211,7 @@ public class TeastGeneration : MonoBehaviour
             if (countMinVariant == 0) return null;
             if (indexMinVariant == -1) break;
 
-            result[indexMinVariant] = GetRandomModule(variants[indexMinVariant]);
+            result[indexMinVariant] = GetRandomModule(variants[indexMinVariant], indexMinVariant);
             variants[indexMinVariant].Clear();
             variants[indexMinVariant].Add(result[indexMinVariant]);
             not_resize[indexMinVariant] = true;
@@ -199,8 +266,17 @@ public class TeastGeneration : MonoBehaviour
 
         return result;
     }
+    private bool InRegion(BiomRegion r, int index)
+    {
+        XYZ(index,out int x, out int y, out int z);
+        bool InRegion = x >= r.Start.x && x < r.End.x &&
+       y >= r.Start.y && y < r.End.y &&
+       z >= r.Start.z && z < r.End.z;
+        return InRegion;
+    }
+    
 
-    private StructureData GetRandomModule(List<StructureData> modules) 
+    private StructureData GetRandomModule(List<StructureData> modules, int index) 
     {
         if(modules.Count == 1)
         {
@@ -208,19 +284,45 @@ public class TeastGeneration : MonoBehaviour
         }
         else
         {
-            int SumWeight = 0;
+
+            float[] Weight = new float[modules.Count];
+
+            {
+
+                int i = 0;
+                foreach (StructureData m in modules)
+                {
+                    Weight[i] = m.Weight;
+                    foreach (BiomRegion region in BiomRegions)
+                    {
+
+                        if (!InRegion(region, index)) continue;
+                        
+                        foreach (TypeStructure t in m.Types)
+                        {
+                            if (region.Biom.WeightMultiplicator.TryGetValue(t, out float multiplier))
+                                    Weight[i] *= multiplier;
+                        }
+
+                    }
+                    i++;
+                }
+            }
+
+
+            float SumWeight = 0;
             for(int i = 0; i < modules.Count; i++)
             {
-                SumWeight += modules[i].Weight;
+                SumWeight += Weight[i];
             }
-            int k = Random.Range(0, SumWeight);
-            int LokalSum = 0;
+            float k = Random.Range(0, SumWeight);
+            float LokalSum = 0;
             for (int i = 0; i < modules.Count; i++)
             {
 
-                LokalSum += modules[i].Weight;
+                LokalSum += Weight[i];
 
-                if(LokalSum >= k)
+                if(LokalSum > k)
                 {
                     return modules[i];
                 }
@@ -267,5 +369,4 @@ public class TeastGeneration : MonoBehaviour
 }
 
 
- 
 
