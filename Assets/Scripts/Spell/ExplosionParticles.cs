@@ -28,6 +28,8 @@ public class ExplosionParticles : MonoBehaviour
 
     public void CreateBoomParticle(Vector3 position, bool emitShards)
     {
+        // Enemy casts tune FireBallData after Instantiate/Awake. Read the actual cast radius.
+        radius = fireBallData.Radius;
         float volume = 4f / 3f * Mathf.PI * Mathf.Pow(radius, 3);
         float surfaceArea = 4f * Mathf.PI * Mathf.Pow(radius, 2);
 

@@ -11,8 +11,17 @@ public class FireBallEffect : MonoBehaviour
 
     private bool isExploding = false;
 
+    public void ConfigureEnemy(int collisionMask)
+    {
+        destroyableLayers = collisionMask;
+        GetComponent<Rigidbody>().collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+    }
+
     private void Awake()
     {
+        // Existing player prefab predates the Enemy layer.
+        int enemyLayer = LayerMask.NameToLayer("Enemy");
+        if (enemyLayer >= 0) destroyableLayers |= 1 << enemyLayer;
         explosionParticles = GetComponent<ExplosionParticles>();
         explosion = GetComponent<Explosion>();
     }

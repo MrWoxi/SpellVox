@@ -8,9 +8,11 @@ public class ParticleManager : MonoBehaviour
     GraphicsBuffer positionBuffer;
     public void SpawnParicle(Vector3[] positions, Vector4[] colors, Vector3 PointExplosion, float Radius, float Forse)
     {
+        int particleCount = positions.Length;
+        // Small enemy blasts often hit already empty space. A zero-count GraphicsBuffer is invalid.
+        if (particleCount == 0) return;
         positionBuffer?.Release();
         colorBuffer?.Release();
-        int particleCount = positions.Length;
 
         positionBuffer = new GraphicsBuffer(
             GraphicsBuffer.Target.Structured,
