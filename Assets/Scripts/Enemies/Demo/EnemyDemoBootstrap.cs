@@ -6,44 +6,34 @@ using UnityEngine.InputSystem;
 namespace SpellVox.Enemies
 {
     // Explicitly installed in SampleScene. No global auto-spawn or scene-name hooks.
+    [RequireComponent(typeof(EnemyEncounter))]
     public sealed class EnemyDemoBootstrap : MonoBehaviour
     {
         private const int EnemyLayer = CombatLayers.Enemy;
-        private const int EnemySpellLayer = CombatLayers.EnemySpell;
-        [SerializeField] private PlayerController player;
-        [SerializeField] private ChunkManager chunks;
-        [SerializeField] private GameObject playerFireballPrefab;
-        [SerializeField] private EnemyDefinition swordsman, archer, mage;
-        [SerializeField] private LayerMask worldMask = 1; // Existing terrain/obstacles use Default.
+        [SerializeField] private EnemyAgent swordsman, archer, mage;
         [SerializeField, Min(1)] private int maximumEnemies = 32;
         private EnemyFactory factory;
         private EnemyPathService paths;
         private PlayerCombatTarget target;
+        private PlayerController player;
+        private LayerMask worldMask;
         private PlayerWandInput wand;
         private Rigidbody playerBody;
         private bool panelOpen, playerWasEnabled, wandWasEnabled;
-        private bool previousEnemySpellCollision, previousSpellCollision;
-        private bool collisionRulesApplied;
         private string message = "";
 
         private void Start()
         {
-            if (LayerMask.LayerToName(EnemyLayer) != "Enemy" || LayerMask.LayerToName(EnemySpellLayer) != "EnemySpell")
-            { Debug.LogError("Enemy demo: reserve layers 12=Enemy and 13=EnemySpell before enabling the demo.", this); enabled = false; return; }
+            var encounter = GetComponent<EnemyEncounter>();
+            target = encounter.Target;
+            player = target != null ? target.GetComponent<PlayerController>() : null;
             if (player == null || swordsman == null || archer == null || mage == null)
-            { Debug.LogError("Enemy demo: assign player and three definitions.", this); enabled = false; return; }
-            target = player.GetComponent<PlayerCombatTarget>();
-            if (target == null) target = player.gameObject.AddComponent<PlayerCombatTarget>();
+            { Debug.LogError("Enemy demo requires an encounter with a player controller and three enemy prefabs.", this); enabled = false; return; }
             wand = player.GetComponent<PlayerWandInput>();
             playerBody = player.GetComponent<Rigidbody>();
-            paths = gameObject.AddComponent<EnemyPathService>(); paths.Initialize(worldMask);
-            var arrows = gameObject.AddComponent<EnemyProjectilePool>();
-            factory = new EnemyFactory(transform, target, paths, arrows, playerFireballPrefab, chunks, worldMask);
-            previousEnemySpellCollision = Physics.GetIgnoreLayerCollision(EnemyLayer, EnemySpellLayer);
-            previousSpellCollision = Physics.GetIgnoreLayerCollision(EnemySpellLayer, EnemySpellLayer);
-            Physics.IgnoreLayerCollision(EnemyLayer, EnemySpellLayer, true);
-            Physics.IgnoreLayerCollision(EnemySpellLayer, EnemySpellLayer, true);
-            collisionRulesApplied = true;
+            paths = encounter.Paths;
+            factory = encounter.Factory;
+            worldMask = encounter.WorldMask;
         }
 
         private void Update()
@@ -78,7 +68,7 @@ namespace SpellVox.Enemies
             Cursor.visible = open;
         }
 
-        private void Spawn(EnemyDefinition definition)
+        private void Spawn(EnemyAgent prefab)
         {
             if (factory.Count >= maximumEnemies) { message = "Enemy limit reached."; return; }
             Vector3 forward = player.transform.forward; forward.y = 0; forward.Normalize();
@@ -93,7 +83,7 @@ namespace SpellVox.Enemies
                 if (!paths.World.TryGround(near, 2, 12, out var feet)) continue;
                 if (Physics.CheckCapsule(feet + Vector3.up * 0.35f, feet + Vector3.up * 1.45f,
                     0.45f, (1 << EnemyLayer) | (1 << player.gameObject.layer), QueryTriggerInteraction.Ignore)) continue;
-                factory.Spawn(definition, feet); message = "Spawned: " + definition.kind; return;
+                factory.Spawn(prefab, feet); message = "Spawned: " + prefab.name; return;
             }
             message = "No safe ground ahead. Move to an open area and try again.";
         }
@@ -121,12 +111,5 @@ namespace SpellVox.Enemies
         private void OnDisable()
         { if (panelOpen && player != null) SetPanel(false); }
 
-        private void OnDestroy()
-        {
-            factory?.Dispose();
-            if (!collisionRulesApplied) return;
-            Physics.IgnoreLayerCollision(EnemyLayer, EnemySpellLayer, previousEnemySpellCollision);
-            Physics.IgnoreLayerCollision(EnemySpellLayer, EnemySpellLayer, previousSpellCollision);
-        }
     }
 }

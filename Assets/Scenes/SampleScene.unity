@@ -1562,6 +1562,7 @@ GameObject:
   m_Component:
   - component: {fileID: 2100000001}
   - component: {fileID: 2100000002}
+  - component: {fileID: 2100000003}
   m_Layer: 0
   m_Name: EnemyDemo
   m_TagString: Untagged
@@ -1591,16 +1592,28 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2fd1480428e04d148a7df0eb83037b5d, type: 3}
   m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::SpellVox.Enemies.EnemyDemoBootstrap
-  player: {fileID: 421867093}
+  swordsman: {fileID: 1002, guid: 1ded7e9dd4654a838a5d5bd16af73c81, type: 3}
+  archer: {fileID: 1002, guid: 1ded7e9dd4654a838a5d5bd16af73c82, type: 3}
+  mage: {fileID: 1002, guid: 1ded7e9dd4654a838a5d5bd16af73c83, type: 3}
+  maximumEnemies: 32
+--- !u!114 &2100000003
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2100000000}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1ded7e9dd4654a838a5d5bd16af73c85, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::SpellVox.Enemies.EnemyEncounter
+  player: {fileID: 421867092}
   chunks: {fileID: 567255276}
-  playerFireballPrefab: {fileID: 1885259032962694900, guid: 064299baf65412149838eaff11a6106d, type: 3}
-  swordsman: {fileID: 11400000, guid: 66e00000000000000000000000000002, type: 2}
-  archer: {fileID: 11400000, guid: 66e00000000000000000000000000003, type: 2}
-  mage: {fileID: 11400000, guid: 66e00000000000000000000000000004, type: 2}
+  fireballPrefab: {fileID: 1885259032962694900, guid: 064299baf65412149838eaff11a6106d, type: 3}
   worldMask:
     serializedVersion: 2
     m_Bits: 1
-  maximumEnemies: 32
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

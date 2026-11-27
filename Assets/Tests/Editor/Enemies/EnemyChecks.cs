@@ -37,7 +37,8 @@ public static class EnemyChecks
         checks = 0;
         try
         {
-            CheckPaths(); CheckPhysicsAndCombat(); CheckDefinitions(); CheckJumps(); CheckDebrisGraph(); CheckCancellation();
+            CheckPaths(); CheckPhysicsAndCombat(); CheckDefinitions(); CheckArrowBallistics();
+            CheckJumps(); CheckDebrisGraph(); CheckCancellation();
             Directory.CreateDirectory("Temp/EnemyVerification");
             File.WriteAllText(Report, $"PASS: {checks} enemy checks\n");
             Debug.Log($"PASS: {checks} enemy checks (paths, dynamic obstacles, perception, factions, definitions).");
@@ -160,9 +161,21 @@ public static class EnemyChecks
 
     private static void CheckDefinitions()
     {
-        var archer = AssetDatabase.LoadAssetAtPath<EnemyDefinition>("Assets/Settings/Enemies/Archer.asset");
-        var mage = AssetDatabase.LoadAssetAtPath<EnemyDefinition>("Assets/Settings/Enemies/Mage.asset");
-        Check(archer != null && mage != null, "Definition assets import");
+        foreach (string name in new[] { "Swordsman", "Archer", "Mage" })
+        {
+            var prefab = Prefab(name);
+            Check(prefab != null && prefab.Definition == Definition(name), name + " prefab links to its moved definition");
+            var controller = prefab.GetComponent<CharacterController>();
+            Check(controller != null && Mathf.Approximately(controller.height, 1.8f) &&
+                prefab.GetComponent<EnemyHealth>() != null, name + " prefab has configured runtime components");
+            var visual = prefab.GetComponentInChildren<MeshRenderer>();
+            Check(visual != null && visual.sharedMaterial != null && visual.GetComponent<MeshFilter>().sharedMesh != null,
+                name + " visual has a mesh and material");
+        }
+        var arrow = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Enemies/Arrow.prefab");
+        Check(arrow != null && Prefab("Archer").ArrowPrefab == arrow.GetComponent<EnemyArrow>(), "Archer links to arrow prefab");
+        var archer = Definition("Archer");
+        var mage = Definition("Mage");
         Check(Mathf.Approximately(archer.attackRange / mage.attackRange, 1.5f), "Mage range is 1.5x shorter");
         Check(Mathf.Approximately(mage.attackInterval / archer.attackInterval, 3), "Mage fires 3x slower");
         var fireball = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Spells/FireBall.prefab");
@@ -178,6 +191,31 @@ public static class EnemyChecks
             Check(IntersectionFigure.IsIntersectionShereAndBlock(Vector3Int.zero,
                 centerAtImpact, mage.destructionRadius), "Mage blast must reach contacted voxel face");
         }
+    }
+
+    private static EnemyDefinition Definition(string name) => AssetDatabase.LoadAssetAtPath<EnemyDefinition>(
+        "Assets/ScriptableObjects/Enemy/" + name + ".asset");
+
+    private static EnemyAgent Prefab(string name) => AssetDatabase.LoadAssetAtPath<GameObject>(
+        "Assets/Prefabs/Enemies/" + name + ".prefab")?.GetComponent<EnemyAgent>();
+
+    private static void CheckArrowBallistics()
+    {
+        var archer = Definition("Archer");
+        Vector3 gravity = Vector3.down * 9.81f;
+        Vector3 displacement = new Vector3(archer.attackRange - 0.5f, 2, 0);
+        Check(ArrowBallistics.TrySolve(displacement, gravity, archer.projectileSpeed, out var velocity, out float time),
+            "Archer can reach a slightly elevated target near attack range");
+        Check(velocity.y / velocity.x > displacement.y / displacement.x, "Aim compensates for gravity");
+        Check(Vector3.Distance(velocity * time + gravity * (0.5f * time * time), displacement) < 0.001f &&
+            Mathf.Abs(velocity.magnitude - archer.projectileSpeed) < 0.001f, "Arc reaches the target at configured speed");
+        Check(!ArrowBallistics.TrySolve(Vector3.right * archer.visionRange, gravity,
+            archer.projectileSpeed, out _, out _), "Sight alone does not extend arrow range");
+        Check(!ArrowBallistics.TrySolve(new Vector3(12, 20, 0), gravity,
+            archer.projectileSpeed, out _, out _), "Physically unreachable height is rejected");
+        Vector3 spread = ArrowBallistics.ApplySpread(velocity, Vector2.right, archer.arrowSpreadDegrees);
+        Check(Mathf.Abs(Vector3.Angle(velocity, spread) - archer.arrowSpreadDegrees) < 0.01f &&
+            Mathf.Abs(spread.magnitude - velocity.magnitude) < 0.001f, "Spread changes angle while preserving speed");
     }
 
     private static void CheckJumps()
@@ -219,11 +257,11 @@ public static class EnemyChecks
         var host = new GameObject("Path cancellation check") { hideFlags = HideFlags.HideAndDontSave };
         temporary.Add(host);
         var service = host.AddComponent<EnemyPathService>(); service.Initialize(1);
-        var actor = new GameObject("Temporarily disabled enemy") { hideFlags = HideFlags.HideAndDontSave };
+        var actor = Object.Instantiate(Prefab("Swordsman").gameObject);
+        actor.hideFlags = HideFlags.HideAndDontSave;
         temporary.Add(actor);
-        var definition = ScriptableObject.CreateInstance<EnemyDefinition>(); temporary.Add(definition);
-        var agent = actor.AddComponent<EnemyAgent>();
-        agent.Initialize(definition, null, service, new MeleeEnemyAttack(), 1);
+        var agent = actor.GetComponent<EnemyAgent>();
+        agent.Initialize(null, service, new MeleeEnemyAttack(), 1);
         service.Request(agent); service.Request(agent);
         Check(service.PendingRequests == 1, "One queued request per enemy");
         agent.enabled = false;

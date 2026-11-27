@@ -44,12 +44,34 @@ namespace SpellVox.Enemies
         protected abstract bool Launch(EnemyAgent owner, PlayerCombatTarget target, Vector3 direction);
     }
 
-    public sealed class ArrowEnemyAttack : RangedEnemyAttack
+    public sealed class ArrowEnemyAttack : IEnemyAttack
     {
         private readonly EnemyProjectilePool arrows;
         public ArrowEnemyAttack(EnemyProjectilePool arrows) => this.arrows = arrows;
-        protected override bool Launch(EnemyAgent owner, PlayerCombatTarget target, Vector3 direction) =>
-            arrows.Fire(owner.Eye, direction, owner.Definition, target, owner.WorldMask);
+
+        private static bool TryAim(EnemyAgent owner, PlayerCombatTarget target, Vector3 gravity,
+            out Vector3 velocity, out float flightTime)
+        {
+            Vector3 displacement = target.AimPoint - owner.Eye;
+            float range = owner.Definition.attackRange;
+            velocity = default;
+            flightTime = 0;
+            return owner.ArrowPrefab != null && displacement.sqrMagnitude <= range * range &&
+                ArrowBallistics.TrySolve(displacement, gravity, owner.Definition.projectileSpeed, out velocity, out flightTime) &&
+                !Physics.Linecast(owner.Eye, target.AimPoint, owner.WorldMask, QueryTriggerInteraction.Ignore);
+        }
+
+        public bool CanAttack(EnemyAgent owner, PlayerCombatTarget target) =>
+            TryAim(owner, target, Physics.gravity, out _, out _);
+
+        public bool TryAttack(EnemyAgent owner, PlayerCombatTarget target)
+        {
+            Vector3 gravity = Physics.gravity;
+            if (!TryAim(owner, target, gravity, out var velocity, out float flightTime)) return false;
+            velocity = ArrowBallistics.ApplySpread(velocity, Random.insideUnitCircle, owner.Definition.arrowSpreadDegrees);
+            return arrows.Fire(owner.ArrowPrefab, owner.Eye, velocity, gravity, flightTime + 0.5f,
+                owner.Definition.damage, target, owner.WorldMask);
+        }
     }
 
     public sealed class FireballEnemyAttack : RangedEnemyAttack

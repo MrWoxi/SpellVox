@@ -6,43 +6,31 @@ namespace SpellVox.Enemies
     // Arrows have no terrain-destruction dependency. Swept sphere tests avoid tunnelling.
     public sealed class EnemyProjectilePool : MonoBehaviour
     {
-        private readonly Stack<EnemyArrow> free = new Stack<EnemyArrow>();
-        private readonly List<EnemyArrow> all = new List<EnemyArrow>();
-        private Material material;
+        private readonly Dictionary<EnemyArrow, Stack<EnemyArrow>> freeByPrefab = new();
+        private int inFlight;
 
-        public bool Fire(Vector3 from, Vector3 direction, EnemyDefinition settings,
+        public bool Fire(EnemyArrow prefab, Vector3 from, Vector3 velocity, Vector3 gravity, float lifetime, float damage,
             PlayerCombatTarget target, int worldMask)
         {
-            EnemyArrow arrow;
-            if (free.Count > 0) arrow = free.Pop();
-            else
+            if (prefab == null || inFlight >= 64) return false;
+            if (!freeByPrefab.TryGetValue(prefab, out var free))
             {
-                // Bound the pool, including in-flight arrows.
-                if (all.Count >= 64) return false;
-                var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                go.name = "Enemy arrow";
-                go.layer = 2;
-                go.transform.SetParent(transform);
-                var collider = go.GetComponent<Collider>();
-                collider.enabled = false;
-                Destroy(collider);
-                go.transform.localScale = new Vector3(0.07f, 0.07f, 0.6f);
-                if (material == null)
-                {
-                    material = new Material(Shader.Find("Universal Render Pipeline/Lit"));
-                    material.color = new Color(0.8f, 0.5f, 0.12f);
-                }
-                go.GetComponent<Renderer>().sharedMaterial = material;
-                arrow = go.AddComponent<EnemyArrow>();
-                all.Add(arrow);
+                free = new Stack<EnemyArrow>();
+                freeByPrefab.Add(prefab, free);
             }
-            arrow.Launch(this, from, direction, settings, target, worldMask);
+            EnemyArrow arrow = free.Count > 0 ? free.Pop() : Instantiate(prefab, transform);
+            inFlight++;
+            arrow.Launch(this, prefab, from, velocity, gravity, lifetime, damage, target, worldMask);
             return true;
         }
 
         internal void Return(EnemyArrow arrow)
-        { arrow.gameObject.SetActive(false); free.Push(arrow); }
-
-        private void OnDestroy() { if (material != null) Destroy(material); }
+        {
+            arrow.gameObject.SetActive(false);
+            inFlight--;
+            var free = freeByPrefab[arrow.SourcePrefab];
+            if (free.Count < 16) free.Push(arrow);
+            else Destroy(arrow.gameObject);
+        }
     }
 }

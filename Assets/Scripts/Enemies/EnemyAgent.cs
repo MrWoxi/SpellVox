@@ -9,7 +9,11 @@ namespace SpellVox.Enemies
     [RequireComponent(typeof(CharacterController), typeof(EnemyHealth))]
     public sealed class EnemyAgent : MonoBehaviour
     {
-        public EnemyDefinition Definition { get; private set; }
+        [SerializeField] private EnemyDefinition definition;
+        [SerializeField] private EnemyArrow arrowPrefab;
+        public EnemyDefinition Definition => definition;
+        public EnemyArrow ArrowPrefab => arrowPrefab;
+        public bool IsInitialized => attack != null;
         public EnemyState State { get; private set; }
         public int WorldMask { get; private set; }
         public Vector3 Eye => transform.position + Vector3.up * 1.4f;
@@ -31,10 +35,10 @@ namespace SpellVox.Enemies
         private float jumpTime, nextJump;
         public bool IsJumping => jumping;
 
-        public void Initialize(EnemyDefinition definition, PlayerCombatTarget target,
+        public void Initialize(PlayerCombatTarget target,
             EnemyPathService paths, IEnemyAttack attack, int worldMask)
         {
-            Definition = definition; this.target = target; this.paths = paths;
+            this.target = target; this.paths = paths;
             this.attack = attack; WorldMask = worldMask;
             motor = GetComponent<CharacterController>();
             GetComponent<EnemyHealth>().Initialize(definition.health);

@@ -26,6 +26,11 @@ public static class EnemyPlayChecks
     private static bool debrisControlAlive, debrisCollected;
     private static bool swordAttacked, archerAttacked, mageAttacked, detoured;
     private static bool jumped, crossedGap, jumperAttacked;
+    private static EnemyAgent placedArcher;
+    private static PlayerCombatTarget arrowTarget;
+    private static EnemyArrow firedArrow;
+    private static float arrowStartHeight;
+    private static bool arrowRose, arrowPassedApex;
     private static float started;
     private static bool oldIgnore;
 
@@ -65,8 +70,6 @@ public static class EnemyPlayChecks
         {
             EditorApplication.update -= Tick;
             Physics.IgnoreLayerCollision(CombatLayers.Enemy, CombatLayers.EnemySpell, oldIgnore);
-            factory?.Dispose();
-            jumpFactory?.Dispose();
             debrisPositions?.Release(); debrisColors?.Release();
         }
         if (state == PlayModeStateChange.EnteredEditMode)
@@ -98,14 +101,14 @@ public static class EnemyPlayChecks
         var arrows = rootObject.AddComponent<EnemyProjectilePool>();
         var fireball = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Spells/FireBall.prefab");
         factory = new EnemyFactory(rootObject.transform, target, paths, arrows, fireball, null, 1);
-        EnemyDefinition Definition(string name) => AssetDatabase.LoadAssetAtPath<EnemyDefinition>(
-            "Assets/Settings/Enemies/" + name + ".asset");
+        EnemyAgent Prefab(string name) => AssetDatabase.LoadAssetAtPath<GameObject>(
+            "Assets/Prefabs/Enemies/" + name + ".prefab").GetComponent<EnemyAgent>();
         oldIgnore = Physics.GetIgnoreLayerCollision(CombatLayers.Enemy, CombatLayers.EnemySpell);
         Physics.IgnoreLayerCollision(CombatLayers.Enemy, CombatLayers.EnemySpell, true);
         Physics.SyncTransforms();
-        sword = factory.Spawn(Definition("Swordsman"), origin + new Vector3(-1, 0.06f, -4));
-        archer = factory.Spawn(Definition("Archer"), origin + new Vector3(9, 0.06f, -10));
-        mage = factory.Spawn(Definition("Mage"), origin + new Vector3(6, 0.06f, -10));
+        sword = factory.Spawn(Prefab("Swordsman"), origin + new Vector3(-1, 0.06f, -4));
+        archer = factory.Spawn(Prefab("Archer"), origin + new Vector3(9, 0.06f, -10));
+        mage = factory.Spawn(Prefab("Mage"), origin + new Vector3(6, 0.06f, -10));
         Vector3 jumpOrigin = origin + new Vector3(20, 4, 0);
         foreach (float side in new[] { -2.5f, 2.5f })
         {
@@ -119,10 +122,43 @@ public static class EnemyPlayChecks
         jumpCollider.height = 1.8f; jumpCollider.center = Vector3.up * 0.9f;
         var jumpTarget = jumpTargetObject.AddComponent<PlayerCombatTarget>();
         jumpFactory = new EnemyFactory(rootObject.transform, jumpTarget, paths, arrows, fireball, null, 1);
-        jumper = jumpFactory.Spawn(Definition("Swordsman"), jumpOrigin + new Vector3(-2.5f, 0.06f, 0));
+        jumper = jumpFactory.Spawn(Prefab("Swordsman"), jumpOrigin + new Vector3(-2.5f, 0.06f, 0));
         Physics.SyncTransforms();
         SetupDebris();
+        SetupArrowCheck(origin + Vector3.right * 80);
         started = Time.time;
+    }
+
+    private static void SetupArrowCheck(Vector3 origin)
+    {
+        var host = new GameObject("Prefab placement fixture");
+        host.SetActive(false);
+        var victim = new GameObject("Elevated arrow target") { layer = 11 };
+        victim.transform.position = origin + new Vector3(23, 2, 0);
+        var collider = victim.AddComponent<CapsuleCollider>();
+        collider.height = 1.8f;
+        collider.center = Vector3.up * 0.9f;
+        arrowTarget = victim.AddComponent<PlayerCombatTarget>();
+
+        var encounter = host.AddComponent<EnemyEncounter>();
+        var settings = new SerializedObject(encounter);
+        settings.FindProperty("player").objectReferenceValue = victim;
+        settings.ApplyModifiedPropertiesWithoutUndo();
+        // This instance is placed outside the spawner and starts facing away from the target.
+        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Enemies/Archer.prefab");
+        placedArcher = Object.Instantiate(prefab, origin, Quaternion.LookRotation(Vector3.left)).GetComponent<EnemyAgent>();
+        host.SetActive(true);
+        arrowStartHeight = placedArcher.Eye.y;
+        Vector3 gravity = Physics.gravity;
+        if (!ArrowBallistics.TrySolve(arrowTarget.AimPoint - placedArcher.Eye, gravity,
+            placedArcher.Definition.projectileSpeed, out var velocity, out float time))
+            throw new InvalidOperationException("Elevated arrow fixture must be reachable.");
+
+        var arrows = host.GetComponent<EnemyProjectilePool>();
+        arrows.Fire(placedArcher.ArrowPrefab, placedArcher.Eye, velocity, gravity, time + 0.5f, 1, arrowTarget, 1);
+        firedArrow = host.GetComponentInChildren<EnemyArrow>();
+        arrowRose = arrowPassedApex = false;
+        Physics.SyncTransforms();
     }
 
     private static void SetupDebris()
@@ -164,6 +200,11 @@ public static class EnemyPlayChecks
             jumped |= jumper.IsJumping;
             crossedGap |= jumper.transform.position.x > 10020.5f && jumper.transform.position.y > 10004.8f;
             jumperAttacked |= jumper.LastAttackSucceeded;
+            if (firedArrow != null && firedArrow.gameObject.activeSelf)
+            {
+                arrowRose |= firedArrow.transform.position.y > arrowStartHeight + 2;
+                arrowPassedApex |= arrowRose && firedArrow.transform.forward.y < 0;
+            }
             if (Time.time - started < 3) debrisControlAlive |= debrisOutside.aliveParticleCount > 0;
             else debrisCollected = debrisControlAlive && debrisInside.aliveParticleCount == 0;
             detoured |= sword.transform.position.x < 9994 || sword.transform.position.x > 9999.7f;
@@ -173,8 +214,10 @@ public static class EnemyPlayChecks
             string result = $"sword={swordAttacked}, archer={archerAttacked}, mage={mageAttacked}, " +
                 $"detour={detoured}, hits={target.HitCount}, alliesHealthy={alliesHealthy}, " +
                 $"jumped={jumped}, crossedGap={crossedGap}, jumperAttacked={jumperAttacked}, debrisCollected={debrisCollected}";
+            result += $", placedArcherBound={placedArcher.IsInitialized}, arrowArc={arrowPassedApex}, arrowHit={arrowTarget.HitCount > 0}";
             Finish((swordAttacked && archerAttacked && mageAttacked && detoured &&
-                target.HitCount >= 3 && alliesHealthy && jumped && crossedGap && jumperAttacked && debrisCollected ? "PASS: " : "FAIL: ") + result);
+                target.HitCount >= 3 && alliesHealthy && jumped && crossedGap && jumperAttacked && debrisCollected &&
+                placedArcher.IsInitialized && arrowPassedApex && arrowTarget.HitCount > 0 ? "PASS: " : "FAIL: ") + result);
         }
         catch (Exception e) { Finish("FAIL: " + e); }
     }

@@ -10,23 +10,21 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 529daec491a749458fcad789bfe9e99e, type: 3}
-  m_Name: Mage
+  m_Name: Swordsman
   m_EditorClassIdentifier: Assembly-CSharp::SpellVox.Enemies.EnemyDefinition
-  kind: 2
-  color: {r: 0.65, g: 0.2, b: 0.9, a: 1}
+  kind: 0
   health: 3
-  moveSpeed: 2.8
-  attackRange: 16
-  attackInterval: 3
+  moveSpeed: 3.5
+  attackRange: 1.8
+  attackInterval: 1
   damage: 1
   visionRange: 28
   visionAngle: 120
   senseRange: 5
   memorySeconds: 4
   patrolRadius: 5
-  projectileSpeed: 12
-  destructionRadius: 1.75
-  explosionForce: 5
+  projectileSpeed: 18
+  destructionRadius: 0.75
   jumpHeight: 1.6
   jumpDistance: 3.5
   jumpCooldown: 0.6

@@ -8,7 +8,6 @@ namespace SpellVox.Enemies
     public sealed class EnemyDefinition : ScriptableObject
     {
         public EnemyKind kind;
-        public Color color = Color.red;
         [Min(1)] public float health = 3;
         [Min(0.1f)] public float moveSpeed = 3;
         [Min(0)] public float jumpHeight = 1.6f;
@@ -23,6 +22,7 @@ namespace SpellVox.Enemies
         [Min(0)] public float memorySeconds = 4;
         [Min(0)] public float patrolRadius = 5;
         [Min(1)] public float projectileSpeed = 18;
+        [Range(0, 15)] public float arrowSpreadDegrees = 3;
         [Min(0.1f)] public float destructionRadius = 1.75f;
         [Min(0)] public float explosionForce = 5;
     }
