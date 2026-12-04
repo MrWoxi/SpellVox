@@ -37,7 +37,7 @@ public static class EnemyChecks
         checks = 0;
         try
         {
-            CheckPaths(); CheckPhysicsAndCombat(); CheckDefinitions(); CheckArrowBallistics();
+            CheckPaths(); CheckPhysicsAndCombat(); CheckDefinitions(); CheckArrowBallistics(); CheckArrowLaunch();
             CheckJumps(); CheckDebrisGraph(); CheckCancellation();
             Directory.CreateDirectory("Temp/EnemyVerification");
             File.WriteAllText(Report, $"PASS: {checks} enemy checks\n");
@@ -171,9 +171,14 @@ public static class EnemyChecks
             var visual = prefab.GetComponentInChildren<MeshRenderer>();
             Check(visual != null && visual.sharedMaterial != null && visual.GetComponent<MeshFilter>().sharedMesh != null,
                 name + " visual has a mesh and material");
+            var motion = prefab.GetComponentInChildren<EnemyWeaponMotion>();
+            var weaponMesh = motion != null ? motion.GetComponentInChildren<MeshFilter>() : null;
+            Check(weaponMesh != null && weaponMesh.sharedMesh != null && motion.GetComponentInChildren<Collider>() == null,
+                name + " has an animated weapon mesh without a collider");
         }
         var arrow = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Enemies/Arrow.prefab");
         Check(arrow != null && Prefab("Archer").ArrowPrefab == arrow.GetComponent<EnemyArrow>(), "Archer links to arrow prefab");
+        Check(arrow.GetComponentInChildren<MeshFilter>().sharedMesh != null, "Arrow prefab has a render mesh");
         var archer = Definition("Archer");
         var mage = Definition("Mage");
         Check(Mathf.Approximately(archer.attackRange / mage.attackRange, 1.5f), "Mage range is 1.5x shorter");
@@ -216,6 +221,29 @@ public static class EnemyChecks
         Vector3 spread = ArrowBallistics.ApplySpread(velocity, Vector2.right, archer.arrowSpreadDegrees);
         Check(Mathf.Abs(Vector3.Angle(velocity, spread) - archer.arrowSpreadDegrees) < 0.01f &&
             Mathf.Abs(spread.magnitude - velocity.magnitude) < 0.001f, "Spread changes angle while preserving speed");
+    }
+
+    private static void CheckArrowLaunch()
+    {
+        var host = new GameObject("Arrow launch check") { hideFlags = HideFlags.HideAndDontSave };
+        temporary.Add(host);
+        var archer = Object.Instantiate(Prefab("Archer"), host.transform);
+        archer.transform.SetPositionAndRotation(new Vector3(10000, 10000, 10000), Quaternion.Euler(0, 60, 0));
+        var target = new GameObject("Arrow launch target").AddComponent<PlayerCombatTarget>();
+        target.transform.SetParent(host.transform);
+        target.transform.position = archer.Eye + archer.transform.forward * 8;
+        var motion = archer.GetComponentInChildren<EnemyWeaponMotion>();
+        var launchPoint = motion.transform.Find("Bow_01/ArrowLaunchPoint");
+        Check(launchPoint != null && archer.transform.InverseTransformPoint(launchPoint.position).x > 0.3f,
+            "Arrow launch point is on the bow at the archer's right side");
+        motion.SendMessage("Awake");
+        motion.Play();
+        motion.ApplyReleasePose();
+        var attack = new ArrowEnemyAttack(host.AddComponent<EnemyProjectilePool>());
+        Check(attack.TryAttack(archer, target), "Archer fires from the release pose");
+        var arrow = host.GetComponentInChildren<EnemyArrow>();
+        Check(arrow != null && Vector3.Distance(arrow.transform.position, launchPoint.position) < 0.01f,
+            "Arrow starts at the animated bow launch point");
     }
 
     private static void CheckJumps()

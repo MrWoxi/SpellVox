@@ -11,8 +11,11 @@ namespace SpellVox.Enemies
     {
         [SerializeField] private EnemyDefinition definition;
         [SerializeField] private EnemyArrow arrowPrefab;
+        [SerializeField] private EnemyWeaponMotion weaponMotion;
+        [SerializeField] private Transform arrowLaunchPoint;
         public EnemyDefinition Definition => definition;
         public EnemyArrow ArrowPrefab => arrowPrefab;
+        public Vector3 ArrowLaunchPosition => arrowLaunchPoint != null ? arrowLaunchPoint.position : Eye;
         public bool IsInitialized => attack != null;
         public EnemyState State { get; private set; }
         public int WorldMask { get; private set; }
@@ -27,6 +30,7 @@ namespace SpellVox.Enemies
         private int waypoint;
         private Vector3 home, destination;
         private float nextThink, nextPath, nextAttack, nextPatrol, verticalSpeed;
+        private float attackReleaseAt = float.PositiveInfinity;
         private bool pathPending, observed;
         private PathSearch search;
         private bool searchRunning;
@@ -49,7 +53,12 @@ namespace SpellVox.Enemies
 
         private void FixedUpdate()
         {
-            if (Definition == null || target == null || !target.isActiveAndEnabled) return;
+            if (Definition == null || target == null || !target.isActiveAndEnabled)
+            {
+                attackReleaseAt = float.PositiveInfinity;
+                weaponMotion?.Stop();
+                return;
+            }
             if (jumping)
             {
                 jumpTime = Mathf.Min(jump.Duration, jumpTime + Time.fixedDeltaTime);
@@ -68,7 +77,13 @@ namespace SpellVox.Enemies
                 }
                 return;
             }
-            if (Time.time >= nextThink)
+            if (Time.time >= attackReleaseAt)
+            {
+                attackReleaseAt = float.PositiveInfinity;
+                weaponMotion.ApplyReleasePose();
+                LastAttackSucceeded = IsTargetInAttackRange() && attack.TryAttack(this, target);
+            }
+            if (Time.time >= nextThink && (weaponMotion == null || !weaponMotion.IsPlaying))
             {
                 nextThink = Time.time + 0.2f;
                 Think();
@@ -115,9 +130,8 @@ namespace SpellVox.Enemies
         private void Think()
         {
             observed = perception.Observe(transform, Eye, target);
-            bool inRange = (target.AimPoint - Eye).sqrMagnitude <= Definition.attackRange * Definition.attackRange;
             LastAttackSucceeded = false;
-            if (observed && inRange)
+            if (observed && IsTargetInAttackRange())
             {
                 // Between shots hold position only if the attack line is valid.
                 if (attack.CanAttack(this, target))
@@ -125,8 +139,7 @@ namespace SpellVox.Enemies
                     State = EnemyState.Attack;
                     if (Time.time >= nextAttack)
                     {
-                        LastAttackSucceeded = attack.TryAttack(this, target);
-                        nextAttack = Time.time + Mathf.Max(0.1f, Definition.attackInterval);
+                        BeginAttack();
                     }
                     return;
                 }
@@ -156,6 +169,26 @@ namespace SpellVox.Enemies
             }
         }
 
+        private bool IsTargetInAttackRange()
+        {
+            float range = Definition.attackRange;
+            return (target.AimPoint - Eye).sqrMagnitude <= range * range;
+        }
+
+        private void BeginAttack()
+        {
+            nextAttack = Time.time + Mathf.Max(0.1f, Definition.attackInterval);
+            if (weaponMotion != null && weaponMotion.isActiveAndEnabled)
+            {
+                weaponMotion.Play();
+                attackReleaseAt = Time.time + weaponMotion.ReleaseDelay;
+            }
+            else
+            {
+                LastAttackSucceeded = attack.TryAttack(this, target);
+            }
+        }
+
         public bool StepPathSearch()
         {
             if (jumping) { searchRunning = false; pathPending = false; return true; }
@@ -177,6 +210,8 @@ namespace SpellVox.Enemies
 
         private void OnDisable()
         {
+            attackReleaseAt = float.PositiveInfinity;
+            weaponMotion?.Stop();
             if (paths != null) paths.Cancel(this);
             searchRunning = pathPending = jumping = false;
             route.Clear(); waypoint = 0; verticalSpeed = 0; nextPath = 0;
